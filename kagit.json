@@ -1,0 +1,6 @@
+{
+  "_not": "Her kayit: o gun (Istanbul saati) bu hesaba paylasilan REELS'in yorumlarinda KAGIT yazana 'mesaj' dosyasi gider. aktif:false olan atlanir.",
+  "ingilizce3": { "hesap": "lgs", "tarih": "2026-12-19", "mesaj": "kagit/ingilizce3.txt", "aktif": true },
+  "oncelik": { "hesap": "lgs", "tarih": "2026-12-20", "mesaj": "kagit/oncelik.txt", "aktif": false },
+  "yol_haritasi": { "hesap": "lgs", "tarih": "2026-12-22", "mesaj": "kagit/yol_haritasi.txt", "aktif": true }
+}

@@ -1,0 +1,39 @@
+# KAGIT yazana ozel yanit. Tek is 5 sa 50 dk boyunca 5 dakikada bir yorumlara bakar.
+# Saatlik zamanlayici bir sonraki isi siraya koyar (ayni anda tek is calisir).
+name: dm-kagit
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      deneme:
+        description: "Gondermeden tek tur listele"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: dm-kagit
+  cancel-in-progress: false
+jobs:
+  dm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: KAGIT yanitlari
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: |
+          git config user.name "dm-bot"
+          git config user.email "dm-bot@users.noreply.github.com"
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.deneme }}" = "true" ]; then
+            node dm_dongu.js --tek
+          else
+            node dm_dongu.js --gonder
+          fi

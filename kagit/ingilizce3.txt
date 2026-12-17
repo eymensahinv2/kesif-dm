@@ -1,0 +1,10 @@
+Merhaba, LGS İngilizce 100 Eleyici Soru dosyanız burada:
+https://raw.githubusercontent.com/eymensahinv2/kesif-gorsel/main/pdf/LGS-Ingilizce-100-Eleyici-Soru.pdf
+
+Cevap anahtarı dosyanın sonunda.
+
+Çıktısını alıp bölüm bölüm çözebilirsiniz.
+
+Yeni dosyalar için sayfamızı takip edebilirsiniz.
+
+Keşif Çocuk Akademisi
