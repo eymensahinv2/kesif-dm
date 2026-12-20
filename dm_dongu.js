@@ -72,6 +72,11 @@ async function yorumlar(medyaId) {
 }
 
 async function tur() {
+  // Uzun iş sürerken kagit.json ya da mesaj metni değişirse her tur en güncel hali al.
+  if (process.env.GITHUB_ACTIONS) {
+    try { execFileSync("git", ["pull", "-q", "--rebase", "origin", "main"], { cwd: DIR }); }
+    catch (e) { console.log("Uyarı: güncelleme alınamadı: " + e.message.split("\n")[0]); }
+  }
   const KAGIT = JSON.parse(fs.readFileSync(path.join(DIR, "kagit.json"), "utf8"));
   const sent = kayitOku();
   let sayi = 0, yeni = 0;
