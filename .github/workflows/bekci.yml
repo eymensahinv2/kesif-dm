@@ -1,0 +1,19 @@
+# Bekci: DM isi calismiyorsa ve sirada bekleyen de yoksa yeniden baslatir.
+name: dm-bekci
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  bekci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          canli=$(gh run list -R "$GITHUB_REPOSITORY" --workflow dm.yml -L 10 --json status -q '[.[] | select(.status != "completed")] | length')
+          echo "calisan ya da bekleyen DM isi: $canli"
+          if [ "$canli" = "0" ]; then gh workflow run dm.yml -R "$GITHUB_REPOSITORY" --ref main; echo "DM isi yeniden baslatildi"; fi

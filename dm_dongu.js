@@ -1,5 +1,5 @@
 // Yoruma "KÂĞIT" yazana özel yanıt (Instagram Private Replies), 5 dakikada bir.
-// GitHub Actions'ta tek iş olarak ~5 saat 50 dk döner; saatlik zamanlayıcı bir sonrakini sıraya koyar.
+// GitHub Actions'ta tek iş olarak ~5 saat 50 dk döner; her iş 10. dakikada yerine geçeceği sıraya koyar, bekci.yml de 10 dk'da bir denetler.
 // Her kayıt (kagit.json) yalnız kendi gününün Reels'ine bağlı. Meta kuralı: yorum başına tek mesaj, 7 gün.
 // Kayıt dosyası (dm_kaydi.txt) herkese açık depoda: kullanıcı adı yazılmaz, yalnız SHA-256 özet.
 // Kullanım: node dm_dongu.js [--gonder] [--tek]   (--gonder yoksa yalnız listeler; --tek bir tur yapıp çıkar)
@@ -77,8 +77,8 @@ async function yorumaYanit(c, k, ad) {
   const d = k.dosya || "Dosyan";
   const kalip = [
     `${d} DM kutunda 📩 Göremezsen mesaj isteklerine de bak.`,
-    `${d} mesajına geldi 📩 DM kutunu kontrol et, istekler bölümünde olabilir.`,
-    `Gönderdik! ${d} DM kutunda, istekler bölümüne de bakmayı unutma 📩`,
+    `${d} DM kutunda 📩 Görünmüyorsa istekler bölümüne bak.`,
+    `Gönderdik! ${d} DM kutunda 📩 İstekler bölümüne de bak.`,
   ];
   const message = (c.username ? `@${c.username} ` : "") + kalip[parseInt(ozet(c.id).slice(0, 6), 16) % kalip.length];
   for (let i = 1; i <= 3; i++) {
@@ -98,7 +98,7 @@ async function tur() {
   }
   const KAGIT = JSON.parse(fs.readFileSync(path.join(DIR, "kagit.json"), "utf8"));
   const sent = kayitOku();
-  let sayi = 0, yeni = 0;
+  let sayi = 0, yeni = 0, hata = 0;
   for (const [ad, k] of Object.entries(KAGIT)) {
     if (ad.startsWith("_") || !k.aktif) continue;
     const gunFark = (Date.now() - new Date(k.tarih + "T00:00:00+03:00")) / 86400000;
@@ -106,11 +106,11 @@ async function tur() {
     const hesap = HESAP[k.hesap];
     const metin = fs.readFileSync(path.join(DIR, k.mesaj), "utf8").trim();
     let medyalar;
-    try { medyalar = await gununReelleri(hesap.id, k.tarih); } catch (e) { console.log(`${ad}: medya okunamadı: ${e.message}`); continue; }
+    try { medyalar = await gununReelleri(hesap.id, k.tarih); } catch (e) { hata++; console.log(`${ad}: medya okunamadı: ${e.message}`); continue; }
     if (!medyalar.length) { console.log(`${ad}: ${k.tarih} Reels'i henüz yok`); continue; }
     for (const mid of medyalar) {
       let liste;
-      try { liste = await yorumlar(mid); } catch (e) { console.log(`${ad}: yorumlar okunamadı: ${e.message}`); continue; }
+      try { liste = await yorumlar(mid); } catch (e) { hata++; console.log(`${ad}: yorumlar okunamadı: ${e.message}`); continue; }
       const uygun = liste.filter((c) => kagitMi(c.text) && c.username !== hesap.kullanici && Date.now() - new Date(c.timestamp) < GUN6).reverse();
       for (const c of uygun) {
         const kc = "c:" + ozet(c.id), ku = "u:" + ozet(ad + ":" + (c.username || c.id));
@@ -131,18 +131,24 @@ async function tur() {
         } catch (e) {
           console.log(`  ${ad}: HATA ${e.message}`);
           if (/already|replied|expired|7 days|outside|bulunam/i.test(e.message)) { fs.appendFileSync(DKAYIT, `${kc}\t${ad}\tATLANDI\n`); sent.add(kc); yeni++; }
+          else hata++;
         }
       }
     }
   }
   if (yeni) kaydet();
   console.log(`${new Date().toISOString()} tur bitti, ${gonder ? "gönderilen" : "bekleyen"}: ${sayi}`);
+  return hata;
 }
 
 (async () => {
   const bas = Date.now();
+  let ustUste = 0; // 12 tur (1 saat) üst üste hata olursa iş kırmızı biter, GitHub e-posta atar
   do {
-    try { await tur(); } catch (e) { console.log("Tur hatası: " + e.message); }
+    let h = 1;
+    try { h = await tur(); } catch (e) { console.log("Tur hatası: " + e.message); }
+    ustUste = h ? ustUste + 1 : 0;
+    if (ustUste >= 12) { console.error("1 saattir DM işi hata veriyor, kontrol gerekli."); process.exit(1); }
     if (tek) break;
     if (Date.now() - bas + TUR_ARASI > TOPLAM_SURE) break;
     await bekle(TUR_ARASI);
