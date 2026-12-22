@@ -78,3 +78,5 @@ c:07baeb3b0f89e5f9c62544ac	yol_haritasi	2026-12-22T19:34:10.470Z
 u:f25e9209e1d304569f3657bb	yol_haritasi
 c:ecbc1b1fbfa28bb9ebecbaa9	yol_haritasi	2026-12-22T19:36:24.441Z
 u:bccedf9a523b5589e38c9f65	yol_haritasi
+c:265e2812eda60522bf051d45	yol_haritasi	2026-12-22T19:38:38.709Z
+u:a9ffba7747455e8dd47bd29a	yol_haritasi
