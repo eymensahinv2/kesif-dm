@@ -1,4 +1,4 @@
-# KAGIT yazana ozel yanit. Tek is 5 sa 50 dk boyunca 5 dakikada bir yorumlara bakar.
+# KAGIT yazana ozel yanit. Tek is 5 sa 50 dk boyunca 2 dakikada bir yorumlara bakar.
 # 10. dakikada kendinden sonraki isi siraya koyar; bu is biter bitmez sirada bekleyen baslar.
 # Zincir koparsa bekci.yml yeniden baslatir.
 name: dm-kagit

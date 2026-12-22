@@ -1,5 +1,5 @@
-// Yoruma "KÂĞIT" yazana özel yanıt (Instagram Private Replies), 5 dakikada bir.
-// GitHub Actions'ta tek iş olarak ~5 saat 50 dk döner; her iş 10. dakikada yerine geçeceği sıraya koyar, bekci.yml de 10 dk'da bir denetler.
+// Yoruma "KÂĞIT" yazana özel yanıt (Instagram Private Replies), 2 dakikada bir.
+// GitHub Actions'ta tek iş olarak ~5 saat 50 dk döner; her iş 10. dakikada yerine geçeceği sıraya koyar, bekci.yml de 5 dk'da bir denetler.
 // Her kayıt (kagit.json) yalnız kendi gününün Reels'ine bağlı. Meta kuralı: yorum başına tek mesaj, 7 gün.
 // Kayıt dosyası (dm_kaydi.txt) herkese açık depoda: kullanıcı adı yazılmaz, yalnız SHA-256 özet.
 // Kullanım: node dm_dongu.js [--gonder] [--tek]   (--gonder yoksa yalnız listeler; --tek bir tur yapıp çıkar)
@@ -15,7 +15,7 @@ const TOKEN = (process.env.IG_TOKEN || "").trim();
 const gonder = process.argv.includes("--gonder");
 const tek = process.argv.includes("--tek");
 const DKAYIT = path.join(DIR, "dm_kaydi.txt");
-const TUR_ARASI = 5 * 60 * 1000;
+const TUR_ARASI = 2 * 60 * 1000;
 const TOPLAM_SURE = (350) * 60 * 1000; // 5 sa 50 dk (GitHub iş sınırı 6 sa)
 const MAX_TUR = 60; // bir turda en çok mesaj
 const GUN6 = 6 * 24 * 3600 * 1000;
@@ -143,12 +143,12 @@ async function tur() {
 
 (async () => {
   const bas = Date.now();
-  let ustUste = 0; // 12 tur (1 saat) üst üste hata olursa iş kırmızı biter, GitHub e-posta atar
+  let ustUste = 0; // 30 tur (1 saat) üst üste hata olursa iş kırmızı biter, GitHub e-posta atar
   do {
     let h = 1;
     try { h = await tur(); } catch (e) { console.log("Tur hatası: " + e.message); }
     ustUste = h ? ustUste + 1 : 0;
-    if (ustUste >= 12) { console.error("1 saattir DM işi hata veriyor, kontrol gerekli."); process.exit(1); }
+    if (ustUste >= 30) { console.error("1 saattir DM işi hata veriyor, kontrol gerekli."); process.exit(1); }
     if (tek) break;
     if (Date.now() - bas + TUR_ARASI > TOPLAM_SURE) break;
     await bekle(TUR_ARASI);
