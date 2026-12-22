@@ -71,6 +71,25 @@ async function yorumlar(medyaId) {
   return hepsi;
 }
 
+// DM gerçekten gittikten sonra yorumun altına herkese açık yanıt: "dosyan DM kutunda".
+// Metin kagit.json'daki "dosya" adından kurulur; hep aynı cümle olmasın diye üç kalıp döner.
+async function yorumaYanit(c, k, ad) {
+  const d = k.dosya || "Dosyan";
+  const kalip = [
+    `${d} DM kutunda 📩 Göremezsen mesaj isteklerine de bak.`,
+    `${d} mesajına geldi 📩 DM kutunu kontrol et, istekler bölümünde olabilir.`,
+    `Gönderdik! ${d} DM kutunda, istekler bölümüne de bakmayı unutma 📩`,
+  ];
+  const message = (c.username ? `@${c.username} ` : "") + kalip[parseInt(ozet(c.id).slice(0, 6), 16) % kalip.length];
+  for (let i = 1; i <= 3; i++) {
+    try {
+      await api(`${API}/${c.id}/replies`, { method: "POST", body: new URLSearchParams({ message }) });
+      console.log(`  ${ad}: yoruma yanıt yazıldı`);
+      return;
+    } catch (e) { console.log(`  ${ad}: yorum yanıtı HATA (${i}/3) ${e.message}`); await bekle(4000); }
+  }
+}
+
 async function tur() {
   // Uzun iş sürerken kagit.json ya da mesaj metni değişirse her tur en güncel hali al.
   if (process.env.GITHUB_ACTIONS) {
@@ -107,6 +126,7 @@ async function tur() {
           fs.appendFileSync(DKAYIT, `${kc}\t${ad}\t${new Date().toISOString()}\n${ku}\t${ad}\n`);
           sent.add(kc); sent.add(ku); yeni++;
           console.log(`  ${ad}: mesaj gönderildi`);
+          await yorumaYanit(c, k, ad);
           await bekle(1500);
         } catch (e) {
           console.log(`  ${ad}: HATA ${e.message}`);

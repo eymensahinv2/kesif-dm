@@ -1,5 +1,6 @@
 # KAGIT yazana ozel yanit. Tek is 5 sa 50 dk boyunca 5 dakikada bir yorumlara bakar.
-# Saatlik zamanlayici bir sonraki isi siraya koyar (ayni anda tek is calisir).
+# Is bitince kendi yerine yenisini baslatir (GitHub zamanlayicisi saat atliyor; 22 Ara 2026 bosluk oldu).
+# Saatlik zamanlayici yedek olarak durur (ayni anda tek is calisir).
 name: dm-kagit
 on:
   schedule:
@@ -12,6 +13,7 @@ on:
         default: false
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: dm-kagit
   cancel-in-progress: false
@@ -20,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 358
     steps:
+      - run: echo "BASLA=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -37,3 +40,13 @@ jobs:
           else
             node dm_dongu.js --gonder
           fi
+      - name: Sonraki isi baslat
+        # Is 30 dk'dan kisa surduyse baslatma (surekli hata dongusu olmasin); saatlik yedek devreye girer.
+        if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.deneme) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gecen=$(( $(date +%s) - BASLA ))
+          if [ "$gecen" -gt 1800 ]; then
+            for i in 1 2 3 4 5; do gh workflow run dm.yml -R "$GITHUB_REPOSITORY" --ref main && break; sleep 20; done
+          else echo "Is kisa surdu ($gecen sn), yeniden baslatilmadi"; fi
