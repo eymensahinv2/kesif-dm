@@ -25,7 +25,8 @@ const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 const ozet = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 24);
 const sade = (s) => (s || "").toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "")
   .replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ç/g, "c").replace(/ö/g, "o").replace(/ü/g, "u");
-const kagitMi = (t) => /kagit/.test(sade(t).replace(/[^a-z]/g, ""));
+// Her kaydın kendi anahtar kelimeleri olabilir (kagit.json "kelime"); yazılmazsa yalnız "kagit".
+const uyuyorMu = (t, kelimeler) => { const m = sade(t).replace(/[^a-z]/g, ""); return kelimeler.some((k) => m.includes(k)); };
 const istTarih = (iso) => new Date(new Date(iso).getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
 
 async function api(url, opts = {}) {
@@ -111,13 +112,13 @@ async function tur() {
     for (const mid of medyalar) {
       let liste;
       try { liste = await yorumlar(mid); } catch (e) { hata++; console.log(`${ad}: yorumlar okunamadı: ${e.message}`); continue; }
-      const uygun = liste.filter((c) => kagitMi(c.text) && c.username !== hesap.kullanici && Date.now() - new Date(c.timestamp) < GUN6).reverse();
+      const uygun = liste.filter((c) => uyuyorMu(c.text, k.kelime || ["kagit"]) && c.username !== hesap.kullanici && Date.now() - new Date(c.timestamp) < GUN6).reverse();
       for (const c of uygun) {
         const kc = "c:" + ozet(c.id), ku = "u:" + ozet(ad + ":" + (c.username || c.id));
         if (sent.has(kc) || sent.has(ku)) continue;
         if (sayi >= MAX_TUR) break;
         sayi++;
-        if (!gonder) { console.log(`  [deneme] ${ad}: bir KÂĞIT yorumu bekliyor`); continue; }
+        if (!gonder) { console.log(`  [deneme] ${ad}: bir yorum bekliyor`); continue; }
         try {
           await api(`${API}/${hesap.id}/messages`, {
             method: "POST", headers: { "Content-Type": "application/json" },

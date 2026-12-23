@@ -1,6 +1,7 @@
 {
-  "_not": "Her kayit: o gun (Istanbul saati) bu hesaba paylasilan REELS'in yorumlarinda KAGIT yazana 'mesaj' dosyasi gider, ardindan yoruma 'dosya' adiyla acik yanit yazilir. aktif:false olan atlanir.",
+  "_not": "Her kayit: o gun (Istanbul saati) bu hesaba paylasilan REELS'in yorumlarinda KAGIT (ya da kaydin 'kelime' listesindekilerden birini) yazana 'mesaj' dosyasi gider, ardindan yoruma 'dosya' adiyla acik yanit yazilir. aktif:false olan atlanir.",
   "ingilizce3": { "hesap": "lgs", "tarih": "2026-12-19", "mesaj": "kagit/ingilizce3.txt", "dosya": "İngilizce soru dosyan", "aktif": true },
   "oncelik": { "hesap": "lgs", "tarih": "2026-12-20", "mesaj": "kagit/oncelik.txt", "dosya": "Çalışma planın", "aktif": true },
-  "yol_haritasi": { "hesap": "lgs", "tarih": "2026-12-22", "mesaj": "kagit/yol_haritasi.txt", "dosya": "Yol haritan", "aktif": true }
+  "yol_haritasi": { "hesap": "lgs", "tarih": "2026-12-22", "mesaj": "kagit/yol_haritasi.txt", "dosya": "Yol haritan", "aktif": true },
+  "cetvel": { "hesap": "lgs", "tarih": "2026-12-23", "mesaj": "kagit/cetvel.txt", "dosya": "Periyodik cetvelin", "kelime": ["cetvel", "cedvel", "periyodik", "peryodik", "kagit"], "aktif": true }
 }
