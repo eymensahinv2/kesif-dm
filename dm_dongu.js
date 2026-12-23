@@ -56,11 +56,13 @@ function kaydet() {
 }
 
 const medyaOnbellek = {};
-async function gununReelleri(hesapId, tarih) {
-  const k = hesapId + tarih;
+// tur: "gorsel" ise o günün fotoğraf/kaydırmalı gönderisi, yoksa Reels.
+async function gununMedyasi(hesapId, tarih, tur) {
+  const istenen = tur === "gorsel" ? "FEED" : "REELS";
+  const k = hesapId + tarih + istenen;
   if (medyaOnbellek[k] && medyaOnbellek[k].length) return medyaOnbellek[k];
   const j = await api(`${API}/${hesapId}/media?fields=id,timestamp,media_product_type&limit=25`);
-  const liste = (j.data || []).filter((m) => m.media_product_type === "REELS" && istTarih(m.timestamp) === tarih).map((m) => m.id);
+  const liste = (j.data || []).filter((m) => m.media_product_type === istenen && istTarih(m.timestamp) === tarih).map((m) => m.id);
   medyaOnbellek[k] = liste;
   return liste;
 }
@@ -76,7 +78,12 @@ async function yorumlar(medyaId) {
 // Metin kagit.json'daki "dosya" adından kurulur; hep aynı cümle olmasın diye üç kalıp döner.
 async function yorumaYanit(c, k, ad) {
   const d = k.dosya || "Dosyan";
-  const kalip = [
+  // "siz": true olan kayıt veliye yazılmıştır, yanıt da siz diliyle gider.
+  const kalip = k.siz ? [
+    `${d} DM kutunuzda 📩 Göremezseniz mesaj isteklerine de bakın.`,
+    `${d} DM kutunuzda 📩 Görünmüyorsa istekler bölümüne bakın.`,
+    `Gönderdik! ${d} DM kutunuzda 📩 İstekler bölümüne de bakın.`,
+  ] : [
     `${d} DM kutunda 📩 Göremezsen mesaj isteklerine de bak.`,
     `${d} DM kutunda 📩 Görünmüyorsa istekler bölümüne bak.`,
     `Gönderdik! ${d} DM kutunda 📩 İstekler bölümüne de bak.`,
@@ -107,8 +114,8 @@ async function tur() {
     const hesap = HESAP[k.hesap];
     const metin = fs.readFileSync(path.join(DIR, k.mesaj), "utf8").trim();
     let medyalar;
-    try { medyalar = await gununReelleri(hesap.id, k.tarih); } catch (e) { hata++; console.log(`${ad}: medya okunamadı: ${e.message}`); continue; }
-    if (!medyalar.length) { console.log(`${ad}: ${k.tarih} Reels'i henüz yok`); continue; }
+    try { medyalar = await gununMedyasi(hesap.id, k.tarih, k.tur); } catch (e) { hata++; console.log(`${ad}: medya okunamadı: ${e.message}`); continue; }
+    if (!medyalar.length) { console.log(`${ad}: ${k.tarih} ${k.tur === "gorsel" ? "gönderisi" : "Reels'i"} henüz yok`); continue; }
     for (const mid of medyalar) {
       let liste;
       try { liste = await yorumlar(mid); } catch (e) { hata++; console.log(`${ad}: yorumlar okunamadı: ${e.message}`); continue; }
