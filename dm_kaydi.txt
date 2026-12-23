@@ -138,3 +138,5 @@ c:ad17776e68c8b0f772a58517	yol_haritasi	2026-12-23T04:12:03.010Z
 u:cfcabd5d9eb08573ed82fbd9	yol_haritasi
 c:3bdf82ac22cf57b0be3a2c9d	oncelik	2026-12-23T04:28:25.386Z
 u:fad952075a7cd1db53fa8c70	oncelik
+c:f2402e84546eea28062dbb02	yol_haritasi	2026-12-23T04:44:48.728Z
+u:196ab5e827261b662d1dc1e3	yol_haritasi
