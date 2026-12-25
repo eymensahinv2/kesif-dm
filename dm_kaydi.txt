@@ -226,3 +226,5 @@ c:237fe3304e3e48b2fafd04b0	oncelik	2026-12-24T19:20:17.431Z
 u:56b7be9c752949a38c8869ff	oncelik
 c:7f3be70f1ea16396c615ad3c	yol_haritasi	2026-12-25T17:35:09.296Z
 u:4fbc08ef47ab22aabc09d154	yol_haritasi
+c:7e191eb6d774924d9bff921e	yol_haritasi	2026-12-25T23:02:03.762Z
+u:f993c70a0a592648f5a1a9b1	yol_haritasi
