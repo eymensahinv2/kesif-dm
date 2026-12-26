@@ -230,3 +230,5 @@ c:7e191eb6d774924d9bff921e	yol_haritasi	2026-12-25T23:02:03.762Z
 u:f993c70a0a592648f5a1a9b1	yol_haritasi
 c:2a3490c6c1b08ddbb65bc017	yol_haritasi	2026-12-26T15:11:01.485Z
 u:40e56d46f1b3acbbd4ab86d5	yol_haritasi
+c:fce1eb361f31dc693f655dd6	cetvel	2026-12-26T16:04:25.520Z
+u:5649250ac765c4da619d733a	cetvel
