@@ -27,6 +27,22 @@ const sade = (s) => (s || "").toLocaleLowerCase("tr").normalize("NFD").replace(/
   .replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ç/g, "c").replace(/ö/g, "o").replace(/ü/g, "u");
 // Her kaydın kendi anahtar kelimeleri olabilir (kagit.json "kelime"); yazılmazsa yalnız "kagit".
 const uyuyorMu = (t, kelimeler) => { const m = sade(t).replace(/[^a-z]/g, ""); return kelimeler.some((k) => m.includes(k)); };
+// "siniflar" alanı olan kayıtta yorumdaki sınıf numaraları okunur: "8", "8/A", "5 ve 7", "altıncı sınıf"...
+// Saat (20.00), tarih (5 Ocak), adet (8 soru) ve @kullanici adındaki rakamlar sınıf sayılmaz.
+const YAZIYLA = { 5: /\bbes(inci)?\b/, 6: /\balti(nci)?\b/, 7: /\byedi(nci)?\b/, 8: /\bsekiz(inci)?\b/ };
+function sinifOku(t, izinli) {
+  const m = sade((t || "").normalize("NFKC")).replace(/@[\w.]+/g, " ").replace(/\b\d{1,2}[.:]\d{2}\b/g, " ")
+    .replace(/\b\d+\s*(ocak|aralik|subat|soru|puan|net|dk|dakika|saat|tane|adet|gun|hafta|kere|kez|kisi|yas)[a-z]*/g, " ");
+  const sayilar = m.match(/\d+/g) || [];
+  return izinli.filter((s) => sayilar.includes(s) || (YAZIYLA[s] && YAZIYLA[s].test(m)));
+}
+// Şablondaki {sinif} {kagit} {link} yerlerini doldurur; birden çok sınıf varsa hepsinin linki alt alta yazılır.
+function sinifMetni(sablon, sinifLar, linkler) {
+  const n = sinifLar.length;
+  const ad = n > 1 ? sinifLar.slice(0, -1).join(", ") + " ve " + sinifLar[n - 1] : sinifLar[0];
+  return sablon.replace("{sinif}", ad + ".").replace("{kagit}", n > 1 ? "kâğıtları" : "kâğıdın")
+    .replace("{link}", n > 1 ? sinifLar.map((s) => `${s}. sınıf: ${linkler[s]}`).join("\n\n") : linkler[sinifLar[0]]);
+}
 const istTarih = (iso) => new Date(new Date(iso).getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
 
 async function api(url, opts = {}) {
@@ -57,12 +73,13 @@ function kaydet() {
 
 const medyaOnbellek = {};
 // tur: "gorsel" ise o günün fotoğraf/kaydırmalı gönderisi, yoksa Reels.
-async function gununMedyasi(hesapId, tarih, tur) {
+// aciklamada: aynı gün birden çok gönderi varsa yalnız açıklamasında bu söz geçen gönderi.
+async function gununMedyasi(hesapId, tarih, tur, aciklamada) {
   const istenen = tur === "gorsel" ? "FEED" : "REELS";
-  const k = hesapId + tarih + istenen;
+  const k = hesapId + tarih + istenen + (aciklamada || "");
   if (medyaOnbellek[k] && medyaOnbellek[k].length) return medyaOnbellek[k];
-  const j = await api(`${API}/${hesapId}/media?fields=id,timestamp,media_product_type&limit=25`);
-  const liste = (j.data || []).filter((m) => m.media_product_type === istenen && istTarih(m.timestamp) === tarih).map((m) => m.id);
+  const j = await api(`${API}/${hesapId}/media?fields=id,timestamp,media_product_type,caption&limit=25`);
+  const liste = (j.data || []).filter((m) => m.media_product_type === istenen && istTarih(m.timestamp) === tarih && (!aciklamada || (m.caption || "").includes(aciklamada))).map((m) => m.id);
   medyaOnbellek[k] = liste;
   return liste;
 }
@@ -114,14 +131,17 @@ async function tur() {
     const hesap = HESAP[k.hesap];
     const metin = fs.readFileSync(path.join(DIR, k.mesaj), "utf8").trim();
     let medyalar;
-    try { medyalar = await gununMedyasi(hesap.id, k.tarih, k.tur); } catch (e) { hata++; console.log(`${ad}: medya okunamadı: ${e.message}`); continue; }
+    try { medyalar = await gununMedyasi(hesap.id, k.tarih, k.tur, k.aciklamada); } catch (e) { hata++; console.log(`${ad}: medya okunamadı: ${e.message}`); continue; }
     if (!medyalar.length) { console.log(`${ad}: ${k.tarih} ${k.tur === "gorsel" ? "gönderisi" : "Reels'i"} henüz yok`); continue; }
     for (const mid of medyalar) {
       let liste;
       try { liste = await yorumlar(mid); } catch (e) { hata++; console.log(`${ad}: yorumlar okunamadı: ${e.message}`); continue; }
-      const uygun = liste.filter((c) => uyuyorMu(c.text, k.kelime || ["kagit"]) && c.username !== hesap.kullanici && Date.now() - new Date(c.timestamp) < GUN6).reverse();
+      // Sınıflı kayıt: numara yazan kendi kâğıdını, numarasız "KÂĞIT" yazan bütün sınıfları alır.
+      const tumu = k.siniflar ? Object.keys(k.siniflar) : [];
+      const sinifi = (c) => { const s = sinifOku(c.text, tumu); return s.length ? s : tumu; };
+      const uygun = liste.filter((c) => (uyuyorMu(c.text, k.kelime || ["kagit"]) || (k.siniflar && sinifOku(c.text, tumu).length)) && c.username !== hesap.kullanici && Date.now() - new Date(c.timestamp) < GUN6).reverse();
       for (const c of uygun) {
-        const kc = "c:" + ozet(c.id), ku = "u:" + ozet(ad + ":" + (c.username || c.id));
+        const kc = "c:" + ozet(c.id), ku = "u:" + ozet(ad + ":" + (c.username || c.id) + (k.siniflar ? ":" + sinifi(c).join(",") : ""));
         if (sent.has(kc) || sent.has(ku)) continue;
         if (sayi >= MAX_TUR) break;
         sayi++;
@@ -129,7 +149,7 @@ async function tur() {
         try {
           await api(`${API}/${hesap.id}/messages`, {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ recipient: { comment_id: c.id }, message: { text: metin } }),
+            body: JSON.stringify({ recipient: { comment_id: c.id }, message: { text: k.siniflar ? sinifMetni(metin, sinifi(c), k.siniflar) : metin } }),
           });
           fs.appendFileSync(DKAYIT, `${kc}\t${ad}\t${new Date().toISOString()}\n${ku}\t${ad}\n`);
           sent.add(kc); sent.add(ku); yeni++;
