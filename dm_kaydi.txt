@@ -244,3 +244,5 @@ c:3b3183642f2ab7c45d8d6513	yol_haritasi	2026-12-27T16:24:52.362Z
 u:10c6c203e55a4b8d7f891cff	yol_haritasi
 c:77a7406310b348d672120935	yol_haritasi	2026-12-27T16:33:10.732Z
 u:212168a70bdaea63dd17eed5	yol_haritasi
+c:1dde5456874addbfca124fbd	kaynaklar	2026-12-27T16:59:49.849Z
+u:d5e7e6e7a9d3a8902066ccf8	kaynaklar
