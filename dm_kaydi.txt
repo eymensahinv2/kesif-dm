@@ -246,3 +246,5 @@ c:77a7406310b348d672120935	yol_haritasi	2026-12-27T16:33:10.732Z
 u:212168a70bdaea63dd17eed5	yol_haritasi
 c:1dde5456874addbfca124fbd	kaynaklar	2026-12-27T16:59:49.849Z
 u:d5e7e6e7a9d3a8902066ccf8	kaynaklar
+c:d9c7fb9b226d3330cedb3afe	turkce_20net	2026-12-27T18:25:39.078Z
+u:a95d08092daf791ea301a18a	turkce_20net
