@@ -86,7 +86,7 @@ async function gununMedyasi(hesapId, tarih, tur, aciklamada) {
 
 async function yorumlar(medyaId) {
   const hepsi = [];
-  let url = `${API}/${medyaId}/comments?fields=id,text,timestamp,username&limit=50`;
+  let url = `${API}/${medyaId}/comments?fields=id,text,timestamp,username,replies.limit(50){id,text,timestamp,username}&limit=50`;
   while (url) { const j = await api(url); hepsi.push(...(j.data || [])); url = j.paging && j.paging.next; }
   return hepsi;
 }
@@ -115,6 +115,19 @@ async function yorumaYanit(c, k, ad) {
   }
 }
 
+// Sınıfını yazmayana herkese açık hatırlatma (DM gitmez). Kişi başına bir kez yazılır.
+async function sinifHatirlat(c, tumu, ad) {
+  const l = tumu.slice(0, -1).join(", ") + " ya da " + tumu[tumu.length - 1];
+  const kalip = [
+    `Sınıfını belirtmeyi unutmuşsun 🙂 Yoruma ${l} yaz, kâğıdın DM kutuna gelsin.`,
+    `Sınıfını yazmayı unutmuşsun 🙂 Yoruma ${l} yazarsan kâğıdını gönderelim.`,
+    `Hangi sınıfta olduğunu yazmamışsın 🙂 Yoruma ${l} yaz, kâğıdın gelsin.`,
+  ];
+  const message = (c.username ? `@${c.username} ` : "") + kalip[parseInt(ozet(c.id).slice(0, 6), 16) % kalip.length];
+  await api(`${API}/${c.id}/replies`, { method: "POST", body: new URLSearchParams({ message }) });
+  console.log(`  ${ad}: sınıf hatırlatması yazıldı`);
+}
+
 async function tur() {
   // Uzun iş sürerken kagit.json ya da mesaj metni değişirse her tur en güncel hali al.
   if (process.env.GITHUB_ACTIONS) {
@@ -136,10 +149,32 @@ async function tur() {
     for (const mid of medyalar) {
       let liste;
       try { liste = await yorumlar(mid); } catch (e) { hata++; console.log(`${ad}: yorumlar okunamadı: ${e.message}`); continue; }
-      // Sınıflı kayıt: numara yazan kendi kâğıdını, numarasız "KÂĞIT" yazan bütün sınıfları alır.
+      // Sınıflı kayıt: yalnız sınıf numarası yazana kendi kâğıdı gider (28 Aralık 2026 kuralı).
+      // Birden çok sınıf varsa numarasız her yoruma "sınıfını belirtmeyi unutmuşsun" yanıtı yazılır, DM gitmez.
+      // Tek sınıflı kayıtta numarasız "KÂĞIT" o sınıf sayılır.
       const tumu = k.siniflar ? Object.keys(k.siniflar) : [];
-      const sinifi = (c) => { const s = sinifOku(c.text, tumu); return s.length ? s : tumu; };
-      const uygun = liste.filter((c) => (uyuyorMu(c.text, k.kelime || ["kagit"]) || (k.siniflar && sinifOku(c.text, tumu).length)) && c.username !== hesap.kullanici && Date.now() - new Date(c.timestamp) < GUN6).reverse();
+      const taze = (c) => c.username !== hesap.kullanici && Date.now() - new Date(c.timestamp) < GUN6;
+      const kelimeli = (c) => uyuyorMu(c.text, k.kelime || ["kagit"]);
+      const sinifi = (c) => { const s = sinifOku(c.text, tumu); return s.length ? s : tumu.length === 1 && kelimeli(c) ? tumu : []; };
+      // Hatırlatmanın altına yazılan "7" de sayılsın: sınıflı kayıtta yanıtlar da okunur (ust: ana yorum).
+      const altlar = k.siniflar ? liste.flatMap((c) => ((c.replies && c.replies.data) || []).map((y) => ({ ...y, ust: c }))) : [];
+      const uygun = [...liste, ...altlar].filter((c) => taze(c) && (k.siniflar ? sinifi(c).length : kelimeli(c))).reverse();
+      if (tumu.length > 1) {
+        const kisi = (c) => c.username || c.id;
+        const sinifYazan = new Set(uygun.map(kisi));
+        for (const c of liste.filter((c) => taze(c) && !sinifi(c).length).reverse()) {
+          const kh = "h:" + ozet(ad + ":" + kisi(c));
+          if (sent.has(kh) || sinifYazan.has(kisi(c))) continue;
+          if (sayi >= MAX_TUR) break;
+          sayi++;
+          if (!gonder) { console.log(`  [deneme] ${ad}: bir yoruma sınıf hatırlatması yazılacak`); continue; }
+          try {
+            await sinifHatirlat(c, tumu, ad);
+            fs.appendFileSync(DKAYIT, `${kh}\t${ad}\tHATIRLATMA\n`); sent.add(kh); yeni++;
+            await bekle(1500);
+          } catch (e) { hata++; console.log(`  ${ad}: hatırlatma HATA ${e.message}`); }
+        }
+      }
       for (const c of uygun) {
         const kc = "c:" + ozet(c.id), ku = "u:" + ozet(ad + ":" + (c.username || c.id) + (k.siniflar ? ":" + sinifi(c).join(",") : ""));
         if (sent.has(kc) || sent.has(ku)) continue;
@@ -147,14 +182,17 @@ async function tur() {
         sayi++;
         if (!gonder) { console.log(`  [deneme] ${ad}: bir yorum bekliyor`); continue; }
         try {
-          await api(`${API}/${hesap.id}/messages`, {
+          const yolla = (id) => api(`${API}/${hesap.id}/messages`, {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ recipient: { comment_id: c.id }, message: { text: k.siniflar ? sinifMetni(metin, sinifi(c), k.siniflar) : metin } }),
+            body: JSON.stringify({ recipient: { comment_id: id }, message: { text: k.siniflar ? sinifMetni(metin, sinifi(c), k.siniflar) : metin } }),
           });
+          // Yanıt olarak yazılan yoruma DM açılmazsa, aynı kişinin ana yorumu üzerinden gönder.
+          try { await yolla(c.id); }
+          catch (e) { if (c.ust && c.ust.username === c.username && !sent.has("c:" + ozet(c.ust.id))) await yolla(c.ust.id); else throw e; }
           fs.appendFileSync(DKAYIT, `${kc}\t${ad}\t${new Date().toISOString()}\n${ku}\t${ad}\n`);
           sent.add(kc); sent.add(ku); yeni++;
           console.log(`  ${ad}: mesaj gönderildi`);
-          await yorumaYanit(c, k, ad);
+          await yorumaYanit(c.ust ? { id: c.ust.id, username: c.username } : c, k, ad);
           await bekle(1500);
         } catch (e) {
           console.log(`  ${ad}: HATA ${e.message}`);
