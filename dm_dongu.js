@@ -72,17 +72,25 @@ function kaydet() {
   } catch (e) { console.log("Uyarı: kayıt gönderilemedi: " + e.message.split("\n")[0]); }
 }
 
-const medyaOnbellek = {};
+// Meta'nın saatlik istek hakkı boşa gitmesin (29 Aralık 2026, hata "#4 request limit reached"):
+// hesabın gönderi listesi turda bir kez okunur, yorumlar yalnız yorum sayısı değişince ya da 10 dakikada bir okunur.
+const TAM_TARAMA = 10 * 60 * 1000;
+const medyaListesi = {}; // hesap -> { an, veri }
+const sonTarama = {};    // kayıt + gönderi -> { sayi, an }
+const sinirDoldu = (e) => /\(#4\)|request limit/i.test(e.message);
+async function hesapListesi(hesapId) {
+  const l = medyaListesi[hesapId] || (medyaListesi[hesapId] = { an: 0, veri: null });
+  if (Date.now() - l.an < TUR_ARASI / 2) return l.veri || [];
+  l.an = Date.now();
+  try { l.veri = (await api(`${API}/${hesapId}/media?fields=id,timestamp,media_product_type,caption,comments_count&limit=50`)).data || []; }
+  catch (e) { if (!l.veri) { l.an = 0; throw e; } console.log("Uyarı: gönderi listesi yenilenemedi, eskisi kullanılıyor: " + e.message); for (const m of l.veri) m.comments_count = null; }
+  return l.veri;
+}
 // tur: "gorsel" ise o günün fotoğraf/kaydırmalı gönderisi, yoksa Reels.
 // aciklamada: aynı gün birden çok gönderi varsa yalnız açıklamasında bu söz geçen gönderi.
 async function gununMedyasi(hesapId, tarih, tur, aciklamada) {
   const istenen = tur === "gorsel" ? "FEED" : "REELS";
-  const k = hesapId + tarih + istenen + (aciklamada || "");
-  if (medyaOnbellek[k] && medyaOnbellek[k].length) return medyaOnbellek[k];
-  const j = await api(`${API}/${hesapId}/media?fields=id,timestamp,media_product_type,caption&limit=25`);
-  const liste = (j.data || []).filter((m) => m.media_product_type === istenen && istTarih(m.timestamp) === tarih && (!aciklamada || (m.caption || "").includes(aciklamada))).map((m) => m.id);
-  medyaOnbellek[k] = liste;
-  return liste;
+  return (await hesapListesi(hesapId)).filter((m) => m.media_product_type === istenen && istTarih(m.timestamp) === tarih && (!aciklamada || (m.caption || "").includes(aciklamada)));
 }
 
 async function yorumlar(medyaId) {
@@ -137,8 +145,8 @@ async function tur() {
   }
   const KAGIT = JSON.parse(fs.readFileSync(path.join(DIR, "kagit.json"), "utf8"));
   const sent = kayitOku();
-  let sayi = 0, yeni = 0, hata = 0;
-  for (const [ad, k] of Object.entries(KAGIT)) {
+  let sayi = 0, yeni = 0, hata = 0, dolu = false;
+  dis: for (const [ad, k] of Object.entries(KAGIT)) {
     if (ad.startsWith("_") || !k.aktif) continue;
     const gunFark = (Date.now() - new Date(k.tarih + "T00:00:00+03:00")) / 86400000;
     if (gunFark < 0 || gunFark > 8) continue; // gün gelmedi ya da 8 günü geçti
@@ -147,7 +155,11 @@ async function tur() {
     let medyalar;
     try { medyalar = await gununMedyasi(hesap.id, k.tarih, k.tur, k.aciklamada); } catch (e) { hata++; console.log(`${ad}: medya okunamadı: ${e.message}`); continue; }
     if (!medyalar.length) { console.log(`${ad}: ${k.tarih} ${k.tur === "gorsel" ? "gönderisi" : "Reels'i"} henüz yok`); continue; }
-    for (const mid of medyalar) {
+    for (const { id: mid, comments_count: adet } of medyalar) {
+      const tk = ad + ":" + mid, onceki = sonTarama[tk], hataOnce = hata;
+      if (onceki && adet != null && onceki.sayi === adet && Date.now() - onceki.an < TAM_TARAMA) continue;
+      delete sonTarama[tk];
+      const taramaAni = Date.now();
       let liste;
       try { liste = await yorumlar(mid); } catch (e) { hata++; console.log(`${ad}: yorumlar okunamadı: ${e.message}`); continue; }
       // Sınıflı kayıt: yalnız sınıf numarası yazana kendi kâğıdı gider (28 Aralık 2026 kuralı).
@@ -173,7 +185,11 @@ async function tur() {
             await sinifHatirlat(c, tumu, ad);
             fs.appendFileSync(DKAYIT, `${kh}\t${ad}\tHATIRLATMA\n`); sent.add(kh); yeni++;
             await bekle(1500);
-          } catch (e) { hata++; console.log(`  ${ad}: hatırlatma HATA ${e.message}`); }
+          } catch (e) {
+            console.log(`  ${ad}: hatırlatma HATA ${e.message}`);
+            if (sinirDoldu(e)) { dolu = true; if (!yeni) hata++; break dis; }
+            hata++;
+          }
         }
       }
       for (const c of uygun) {
@@ -197,14 +213,17 @@ async function tur() {
           await bekle(1500);
         } catch (e) {
           console.log(`  ${ad}: HATA ${e.message}`);
+          // Saatlik hak doldu: ısrar etme, sonraki turda en eski bekleyenden sür.
+          if (sinirDoldu(e)) { dolu = true; if (!yeni) hata++; break dis; }
           if (/already|replied|expired|7 days|outside|bulunam/i.test(e.message)) { fs.appendFileSync(DKAYIT, `${kc}\t${ad}\tATLANDI\n`); sent.add(kc); yeni++; }
           else hata++;
         }
       }
+      if (gonder && hata === hataOnce && sayi < MAX_TUR) sonTarama[tk] = { sayi: adet, an: taramaAni };
     }
   }
   if (yeni) kaydet();
-  console.log(`${new Date().toISOString()} tur bitti, ${gonder ? "gönderilen" : "bekleyen"}: ${sayi}`);
+  console.log(`${new Date().toISOString()} tur bitti, ${gonder ? `gönderilen: ${yeni}` : `bekleyen: ${sayi}`}${dolu ? ", saatlik istek hakkı doldu, sonraki turda sürecek" : ""}`);
   return hata;
 }
 
