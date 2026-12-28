@@ -43,6 +43,12 @@ function sinifMetni(sablon, sinifLar, linkler) {
   return sablon.replace("{sinif}", ad + ".").replace("{kagit}", n > 1 ? "kâğıtları" : "kâğıdın")
     .replace("{link}", n > 1 ? sinifLar.map((s) => `${s}. sınıf: ${linkler[s]}`).join("\n\n") : linkler[sinifLar[0]]);
 }
+// "Gelmedi" yazana açık yanıt, takip edip yeniden yazana ikinci DM (kullanıcı kuralı, 29 Aralık 2026).
+// Yalnız DM'i gerçekten gitmiş kişiye yazılır; DM'i sırada bekleyene "takip et" denmez. Eski yorumlara dönülmez.
+const OLUMSUZ_BAS = Date.parse("2026-12-28T17:00:00Z");
+const olumsuzMu = (t) => /\b(gelm[ae](d|mis)|gelmiyo|ulasma|ulasmiyo|dusme(d|mis)|gonderme(d|mis)|atma(d|mis)|alamad|goremed|goremiyo|bulamad|gorunmu|gozukmu)|\byok\b(?!\s*mu)|\b(hani|nerde|nerede)\b/.test(sade(t));
+const takipMi = (t) => /\bett?im\b|\btakip(teyim| ediyorum| ettik|ledim)|\btakibe aldi|\b(tekrar|yeniden|bir daha|bi daha) (at|gonder|yolla)/.test(sade(t));
+const yonlendirmeMi = (t) => /istek kutu|iletil|takip etme/.test(sade(t));
 const istTarih = (iso) => new Date(new Date(iso).getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
 
 async function api(url, opts = {}) {
@@ -60,9 +66,10 @@ async function api(url, opts = {}) {
   return j;
 }
 
+const gidis = {}; // "c:" anahtarı -> DM'in gittiği an
 function kayitOku() {
   const s = new Set();
-  if (fs.existsSync(DKAYIT)) for (const l of fs.readFileSync(DKAYIT, "utf8").split(/\r?\n/)) { const k = l.split("\t")[0]; if (k) s.add(k); }
+  if (fs.existsSync(DKAYIT)) for (const l of fs.readFileSync(DKAYIT, "utf8").split(/\r?\n/)) { const [k, , an] = l.split("\t"); if (k) s.add(k); if (an && Date.parse(an)) gidis[k] = Date.parse(an); }
   return s;
 }
 
@@ -80,6 +87,20 @@ function kaydet() {
 
 // Boşuna istek atılmasın (29 Aralık 2026'da Meta, DM gönderimini "#4 request limit reached" ile kıstı):
 // hesabın gönderi listesi turda bir kez okunur, yorumlar yalnız yorum sayısı değişince ya da 10 dakikada bir okunur.
+// "Gelmedi" yazana: önce istek kutusu, orada da yoksa takip. a: yeniden yazacağı şey ("sınıfını", "7", "KÂĞIT").
+async function olumsuzYanit(ustId, kullanici, a, k, ad) {
+  const kalip = k.siz ? [
+    `İstek kutunuzu kontrol edin 📩 Orada da yoksa bizi takip etmeniz gerekli, o zaman size ulaşacaktır! Takip edince yoruma yeniden ${a} yazın, tekrar gönderelim.`,
+    `Önce istek kutunuza bakın 📩 Orada da yoksa bizi takip etmeniz gerekli. Takip edip yoruma yeniden ${a} yazın, size ulaşacaktır!`,
+  ] : [
+    `İstek kutunu kontrol et 📩 Orada da yoksa bizi takip etmen gerekli, o zaman sana ulaşacaktır! Takip edince yoruma yeniden ${a} yaz, tekrar gönderelim.`,
+    `Önce istek kutuna bak 📩 Orada da yoksa bizi takip etmen gerekli. Takip edip yoruma yeniden ${a} yaz, sana ulaşacaktır!`,
+  ];
+  const message = (kullanici ? `@${kullanici} ` : "") + kalip[parseInt(ozet(ustId + kullanici).slice(0, 6), 16) % kalip.length];
+  await api(`${API}/${ustId}/replies`, { method: "POST", body: new URLSearchParams({ message }) });
+  console.log(`  ${ad}: "gelmedi" yanıtı yazıldı`);
+}
+
 const TAM_TARAMA = 10 * 60 * 1000;
 const medyaListesi = {}; // hesap -> { an, veri }
 const sonTarama = {};    // kayıt + gönderi -> { sayi, an }
@@ -202,6 +223,25 @@ async function tur() {
           }
         }
       }
+      // "Gelmedi" yazanlar: DM'i gitmiş mi, kime ne zaman yön gösterilmiş?
+      const hepsi = [...liste, ...liste.flatMap((c) => ((c.replies && c.replies.data) || []).map((y) => ({ ...y, ust: c })))];
+      const an = (c) => Date.parse(c.timestamp);
+      const yeniYazan = hepsi.filter((c) => taze(c) && c.username && an(c) >= OLUMSUZ_BAS).sort((x, y) => an(x) - an(y));
+      const giden = (u) => hepsi.filter((c) => c.username === u && gidis["c:" + ozet(c.id)]);
+      const dmAni = (u) => Math.min(...giden(u).map((c) => gidis["c:" + ozet(c.id)]));
+      const yonAni = (u) => Math.min(...hepsi.filter((c) => (c.username === hesap.kullanici && c.ust && c.ust.username === u && yonlendirmeMi(c.text)) || (c.username === u && olumsuzMu(c.text) && an(c) > dmAni(u))).map(an));
+      const anahtar = !k.siniflar ? (k.kelime ? k.kelime[0].toLocaleUpperCase("tr") : "KÂĞIT") : tumu.length > 1 ? "sınıfını" : tumu[0];
+      for (const c of yeniYazan) {
+        const ko = "o:" + ozet(ad + ":" + c.username), ustId = c.ust ? c.ust.id : c.id;
+        if (sent.has(ko) || !olumsuzMu(c.text) || takipMi(c.text) || !giden(c.username).length || an(c) < dmAni(c.username)) continue;
+        if (hepsi.some((y) => y.username === hesap.kullanici && (y.ust || {}).id === ustId && an(y) >= an(c) && yonlendirmeMi(y.text))) continue; // elle yanıtlanmış
+        if (!gonder) { console.log(`  [deneme] ${ad}: "gelmedi" yazan birine yanıt yazılacak`); continue; }
+        try {
+          await olumsuzYanit(ustId, c.username, anahtar, k, ad);
+          fs.appendFileSync(DKAYIT, `${ko}\t${ad}\tOLUMSUZ\n`); sent.add(ko); yeni++;
+          await bekle(1500);
+        } catch (e) { hata++; console.log(`  ${ad}: "gelmedi" yanıtı HATA ${e.message}`); }
+      }
       for (const c of uygun) {
         const kc = "c:" + ozet(c.id), ku = "u:" + ozet(ad + ":" + (c.username || c.id) + (k.siniflar ? ":" + sinifi(c).join(",") : ""));
         if (sent.has(kc) || sent.has(ku)) continue;
@@ -217,7 +257,7 @@ async function tur() {
           try { await yolla(c.id); }
           catch (e) { if (c.ust && c.ust.username === c.username && !sent.has("c:" + ozet(c.ust.id))) await yolla(c.ust.id); else throw e; }
           fs.appendFileSync(DKAYIT, `${kc}\t${ad}\t${new Date().toISOString()}\n${ku}\t${ad}\n`);
-          sent.add(kc); sent.add(ku); yeni++;
+          sent.add(kc); sent.add(ku); yeni++; gidis[kc] = Date.now();
           console.log(`  ${ad}: mesaj gönderildi`);
           await yorumaYanit(c.ust ? { id: c.ust.id, username: c.username } : c, k, ad);
           await bekle(1500);
@@ -227,6 +267,39 @@ async function tur() {
           if (sinirDoldu(e)) { dolu = true; console.log(`  ölçüm: ${e.olcum}`); if (!yeni) hata++; ilkKayit = (ilkKayit + i + 1) % n; break dis; }
           if (/already|replied|expired|7 days|outside|bulunam/i.test(e.message)) { fs.appendFileSync(DKAYIT, `${kc}\t${ad}\tATLANDI\n`); sent.add(kc); yeni++; }
           else hata++;
+        }
+      }
+      // Yön gösterildikten sonra "ettim", "tekrar atar mısınız" ya da yeniden sınıfını yazana DM bir kez daha gider.
+      for (const c of yeniYazan) {
+        const u = c.username, kc = "c:" + ozet(c.id), ky = "y:" + ozet(ad + ":" + u);
+        if (sent.has(kc) || sent.has(ky) || !giden(u).length || an(c) < dmAni(u)) continue;
+        const takip = takipMi(c.text), yazdi = k.siniflar ? sinifi(c).length > 0 : kelimeli(c), yon = yonAni(u);
+        if (!(takip && olumsuzMu(c.text)) && !(an(c) > yon && (takip || (yazdi && !olumsuzMu(c.text))))) continue;
+        if (sayi >= MAX_TUR) break;
+        sayi++;
+        if (!gonder) { console.log(`  [deneme] ${ad}: takip edip yeniden yazan birine DM yeniden gidecek`); continue; }
+        const ust = c.ust || c;
+        try {
+          const sn = k.siniflar ? (sinifi(c).length ? sinifi(c) : sinifi(giden(u)[0])) : null;
+          await api(`${API}/${hesap.id}/messages`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ recipient: { comment_id: c.id }, message: { text: sn ? sinifMetni(metin, sn, k.siniflar) : metin } }),
+          });
+          fs.appendFileSync(DKAYIT, `${kc}\t${ad}\t${new Date().toISOString()}\n${ky}\t${ad}\tYENIDEN\n`);
+          sent.add(kc); sent.add(ky); yeni++;
+          console.log(`  ${ad}: mesaj yeniden gönderildi`);
+          await yorumaYanit({ id: ust.id, username: u }, k, ad);
+          await bekle(1500);
+        } catch (e) {
+          console.log(`  ${ad}: yeniden gönderim HATA ${e.message}`);
+          if (sinirDoldu(e)) { dolu = true; console.log(`  ölçüm: ${e.olcum}`); if (!yeni) hata++; ilkKayit = (ilkKayit + i + 1) % n; break dis; }
+          if (e.name === "TimeoutError" || e.name === "AbortError") { hata++; continue; }
+          // Yanıtın altına DM açılmıyorsa yeni yorum istenir; o yorum yukarıdaki yoldan DM alır.
+          fs.appendFileSync(DKAYIT, `${kc}\t${ad}\tATLANDI\n`); sent.add(kc); yeni++;
+          if (c.ust) {
+            const message = `@${u} ` + (k.siz ? `Teşekkürler! Yeni bir yorum olarak ${anahtar} yazın, tekrar gönderelim 📩` : `Süper! Yeni bir yorum olarak ${anahtar} yaz, tekrar gönderelim 📩`);
+            await api(`${API}/${ust.id}/replies`, { method: "POST", body: new URLSearchParams({ message }) }).catch((h) => console.log(`  ${ad}: yanıt HATA ${h.message}`));
+          }
         }
       }
       if (gonder && hata === hataOnce && sayi < MAX_TUR) sonTarama[tk] = { sayi: adet, an: taramaAni };
