@@ -47,7 +47,8 @@ const istTarih = (iso) => new Date(new Date(iso).getTime() + 3 * 3600 * 1000).to
 
 async function api(url, opts = {}) {
   opts.headers = Object.assign({ Authorization: "Bearer " + TOKEN }, opts.headers || {});
-  const r = await fetch(url, opts);
+  // 29 Aralık 2026: yanıt vermeyen istek döngüyü dakikalarca kilitliyordu; 45 saniyede bırak, sonraki tur yeniden dener.
+  const r = await fetch(url, { signal: AbortSignal.timeout(45000), ...opts });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw new Error((j.error && j.error.message) || ("HTTP " + r.status));
   return j;
@@ -62,10 +63,10 @@ function kayitOku() {
 function kaydet() {
   if (!process.env.GITHUB_ACTIONS) return;
   try {
-    execFileSync("git", ["add", "dm_kaydi.txt"], { cwd: DIR });
-    execFileSync("git", ["commit", "-q", "-m", "dm kaydi"], { cwd: DIR });
+    execFileSync("git", ["add", "dm_kaydi.txt"], { cwd: DIR, timeout: 60000 });
+    execFileSync("git", ["commit", "-q", "-m", "dm kaydi"], { cwd: DIR, timeout: 60000 });
     for (let i = 0; i < 4; i++) {
-      try { execFileSync("git", ["pull", "-q", "--rebase", "origin", "main"], { cwd: DIR }); execFileSync("git", ["push", "-q"], { cwd: DIR }); return; }
+      try { execFileSync("git", ["pull", "-q", "--rebase", "origin", "main"], { cwd: DIR, timeout: 60000 }); execFileSync("git", ["push", "-q"], { cwd: DIR, timeout: 60000 }); return; }
       catch (e) { execFileSync("sleep", ["4"]); }
     }
   } catch (e) { console.log("Uyarı: kayıt gönderilemedi: " + e.message.split("\n")[0]); }
@@ -131,7 +132,7 @@ async function sinifHatirlat(c, tumu, ad) {
 async function tur() {
   // Uzun iş sürerken kagit.json ya da mesaj metni değişirse her tur en güncel hali al.
   if (process.env.GITHUB_ACTIONS) {
-    try { execFileSync("git", ["pull", "-q", "--rebase", "origin", "main"], { cwd: DIR }); }
+    try { execFileSync("git", ["pull", "-q", "--rebase", "origin", "main"], { cwd: DIR, timeout: 60000 }); }
     catch (e) { console.log("Uyarı: güncelleme alınamadı: " + e.message.split("\n")[0]); }
   }
   const KAGIT = JSON.parse(fs.readFileSync(path.join(DIR, "kagit.json"), "utf8"));
