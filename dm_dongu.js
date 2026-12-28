@@ -143,7 +143,7 @@ async function sinifHatirlat(c, tumu, ad) {
   console.log(`  ${ad}: sınıf hatırlatması yazıldı`);
 }
 
-let ilkKayit = 0, sinirda = false;
+let ilkKayit = 0;
 async function tur() {
   // Uzun iş sürerken kagit.json ya da mesaj metni değişirse her tur en güncel hali al.
   if (process.env.GITHUB_ACTIONS) {
@@ -223,7 +223,7 @@ async function tur() {
           await bekle(1500);
         } catch (e) {
           console.log(`  ${ad}: HATA ${e.message}`);
-          // Meta gönderimi kıstı: bu turda ısrar etme, 40 saniye sonra en eski bekleyenden sür.
+          // Meta gönderimi kıstı: bu turda ısrar etme, sonraki turda en eski bekleyenden sür.
           if (sinirDoldu(e)) { dolu = true; console.log(`  ölçüm: ${e.olcum}`); if (!yeni) hata++; ilkKayit = (ilkKayit + i + 1) % n; break dis; }
           if (/already|replied|expired|7 days|outside|bulunam/i.test(e.message)) { fs.appendFileSync(DKAYIT, `${kc}\t${ad}\tATLANDI\n`); sent.add(kc); yeni++; }
           else hata++;
@@ -232,9 +232,8 @@ async function tur() {
       if (gonder && hata === hataOnce && sayi < MAX_TUR) sonTarama[tk] = { sayi: adet, an: taramaAni };
     }
   }
-  sinirda = dolu;
   if (yeni) kaydet();
-  console.log(`${new Date().toISOString()} tur bitti, ${gonder ? `gönderilen: ${yeni}` : `bekleyen: ${sayi}`}${dolu ? ", Meta gönderimi kıstı, 40 saniye sonra sürecek" : ""}`);
+  console.log(`${new Date().toISOString()} tur bitti, ${gonder ? `gönderilen: ${yeni}` : `bekleyen: ${sayi}`}${dolu ? ", Meta gönderimi kıstı, sonraki turda sürecek" : ""}`);
   return hata;
 }
 
@@ -248,6 +247,6 @@ async function tur() {
     if (hataBasi && Date.now() - hataBasi > 3600 * 1000) { console.error("1 saattir DM işi hata veriyor, kontrol gerekli."); process.exit(1); }
     if (tek) break;
     if (Date.now() - bas + TUR_ARASI > TOPLAM_SURE) break;
-    await bekle(sinirda ? TUR_ARASI / 3 : TUR_ARASI);
+    await bekle(TUR_ARASI); // kısılınca da 2 dakika: 40 saniyede bir denemek kısıtlamayı uzattı (29 Aralık)
   } while (true);
 })();
