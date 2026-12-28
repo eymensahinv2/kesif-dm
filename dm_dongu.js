@@ -50,7 +50,13 @@ async function api(url, opts = {}) {
   // 29 Aralık 2026: yanıt vermeyen istek döngüyü dakikalarca kilitliyordu; 45 saniyede bırak, sonraki tur yeniden dener.
   const r = await fetch(url, { signal: AbortSignal.timeout(45000), ...opts });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error((j.error && j.error.message) || ("HTTP " + r.status));
+  if (!r.ok || j.error) {
+    const e = new Error((j.error && j.error.message) || ("HTTP " + r.status));
+    // Sınır hatasında Meta'nın kendi ölçümü kayda geçsin (uzun kimlik numaraları gizlenir).
+    const olcum = ["x-app-usage", "x-business-use-case-usage"].map((h) => (r.headers && r.headers.get(h)) ? h + " " + r.headers.get(h) : "").filter(Boolean).join(" | ");
+    e.olcum = `kod ${(j.error && j.error.code) || r.status}/${(j.error && j.error.error_subcode) || "-"} ${olcum}`.replace(/\d{10,}/g, "…");
+    throw e;
+  }
   return j;
 }
 
@@ -72,7 +78,7 @@ function kaydet() {
   } catch (e) { console.log("Uyarı: kayıt gönderilemedi: " + e.message.split("\n")[0]); }
 }
 
-// Meta'nın saatlik istek hakkı boşa gitmesin (29 Aralık 2026, hata "#4 request limit reached"):
+// Boşuna istek atılmasın (29 Aralık 2026'da Meta, DM gönderimini "#4 request limit reached" ile kıstı):
 // hesabın gönderi listesi turda bir kez okunur, yorumlar yalnız yorum sayısı değişince ya da 10 dakikada bir okunur.
 const TAM_TARAMA = 10 * 60 * 1000;
 const medyaListesi = {}; // hesap -> { an, veri }
@@ -137,6 +143,7 @@ async function sinifHatirlat(c, tumu, ad) {
   console.log(`  ${ad}: sınıf hatırlatması yazıldı`);
 }
 
+let ilkKayit = 0, sinirda = false;
 async function tur() {
   // Uzun iş sürerken kagit.json ya da mesaj metni değişirse her tur en güncel hali al.
   if (process.env.GITHUB_ACTIONS) {
@@ -146,7 +153,10 @@ async function tur() {
   const KAGIT = JSON.parse(fs.readFileSync(path.join(DIR, "kagit.json"), "utf8"));
   const sent = kayitOku();
   let sayi = 0, yeni = 0, hata = 0, dolu = false;
-  dis: for (const [ad, k] of Object.entries(KAGIT)) {
+  // Bir gönderide yığılma olursa öbürleri beklemesin: sınır dolan turdan sonra sıra bir sonraki kayıttan başlar.
+  const kayitlar = Object.entries(KAGIT), n = kayitlar.length;
+  dis: for (let i = 0; i < n; i++) {
+    const [ad, k] = kayitlar[(ilkKayit + i) % n];
     if (ad.startsWith("_") || !k.aktif) continue;
     const gunFark = (Date.now() - new Date(k.tarih + "T00:00:00+03:00")) / 86400000;
     if (gunFark < 0 || gunFark > 8) continue; // gün gelmedi ya da 8 günü geçti
@@ -187,7 +197,7 @@ async function tur() {
             await bekle(1500);
           } catch (e) {
             console.log(`  ${ad}: hatırlatma HATA ${e.message}`);
-            if (sinirDoldu(e)) { dolu = true; if (!yeni) hata++; break dis; }
+            if (sinirDoldu(e)) { dolu = true; console.log(`  ölçüm: ${e.olcum}`); if (!yeni) hata++; ilkKayit = (ilkKayit + i + 1) % n; break dis; }
             hata++;
           }
         }
@@ -213,8 +223,8 @@ async function tur() {
           await bekle(1500);
         } catch (e) {
           console.log(`  ${ad}: HATA ${e.message}`);
-          // Saatlik hak doldu: ısrar etme, sonraki turda en eski bekleyenden sür.
-          if (sinirDoldu(e)) { dolu = true; if (!yeni) hata++; break dis; }
+          // Meta gönderimi kıstı: bu turda ısrar etme, 40 saniye sonra en eski bekleyenden sür.
+          if (sinirDoldu(e)) { dolu = true; console.log(`  ölçüm: ${e.olcum}`); if (!yeni) hata++; ilkKayit = (ilkKayit + i + 1) % n; break dis; }
           if (/already|replied|expired|7 days|outside|bulunam/i.test(e.message)) { fs.appendFileSync(DKAYIT, `${kc}\t${ad}\tATLANDI\n`); sent.add(kc); yeni++; }
           else hata++;
         }
@@ -222,21 +232,22 @@ async function tur() {
       if (gonder && hata === hataOnce && sayi < MAX_TUR) sonTarama[tk] = { sayi: adet, an: taramaAni };
     }
   }
+  sinirda = dolu;
   if (yeni) kaydet();
-  console.log(`${new Date().toISOString()} tur bitti, ${gonder ? `gönderilen: ${yeni}` : `bekleyen: ${sayi}`}${dolu ? ", saatlik istek hakkı doldu, sonraki turda sürecek" : ""}`);
+  console.log(`${new Date().toISOString()} tur bitti, ${gonder ? `gönderilen: ${yeni}` : `bekleyen: ${sayi}`}${dolu ? ", Meta gönderimi kıstı, 40 saniye sonra sürecek" : ""}`);
   return hata;
 }
 
 (async () => {
   const bas = Date.now();
-  let ustUste = 0; // 30 tur (1 saat) üst üste hata olursa iş kırmızı biter, GitHub e-posta atar
+  let hataBasi = 0; // 1 saat boyunca her tur hata verirse iş kırmızı biter, GitHub e-posta atar
   do {
     let h = 1;
     try { h = await tur(); } catch (e) { console.log("Tur hatası: " + e.message); }
-    ustUste = h ? ustUste + 1 : 0;
-    if (ustUste >= 30) { console.error("1 saattir DM işi hata veriyor, kontrol gerekli."); process.exit(1); }
+    hataBasi = h ? hataBasi || Date.now() : 0;
+    if (hataBasi && Date.now() - hataBasi > 3600 * 1000) { console.error("1 saattir DM işi hata veriyor, kontrol gerekli."); process.exit(1); }
     if (tek) break;
     if (Date.now() - bas + TUR_ARASI > TOPLAM_SURE) break;
-    await bekle(TUR_ARASI);
+    await bekle(sinirda ? TUR_ARASI / 3 : TUR_ARASI);
   } while (true);
 })();
