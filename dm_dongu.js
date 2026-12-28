@@ -247,6 +247,6 @@ async function tur() {
     if (hataBasi && Date.now() - hataBasi > 3600 * 1000) { console.error("1 saattir DM işi hata veriyor, kontrol gerekli."); process.exit(1); }
     if (tek) break;
     if (Date.now() - bas + TUR_ARASI > TOPLAM_SURE) break;
-    await bekle(TUR_ARASI); // kısılınca da 2 dakika: 40 saniyede bir denemek kısıtlamayı uzattı (29 Aralık)
+    await bekle(TUR_ARASI); // Meta saatlik pay (x-app-usage total_time) %100'ü geçince DM'i durdurur, altına inince sürer
   } while (true);
 })();
