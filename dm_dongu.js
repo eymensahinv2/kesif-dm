@@ -18,6 +18,10 @@ const DKAYIT = path.join(DIR, "dm_kaydi.txt");
 const TUR_ARASI = 2 * 60 * 1000;
 const TOPLAM_SURE = (350) * 60 * 1000; // 5 sa 50 dk (GitHub iş sınırı 6 sa)
 const MAX_TUR = 60; // bir turda en çok mesaj
+// Meta sınırı hesap başına saatte 750 özel yanıt. 5,2 saniyede bir yeni gönderim = saatte en çok ~690 (29 Aralık 2026:
+// Reels saatte 300+ yorum aldı, tek tek gönderim saatte ~200'de kalıyordu). Aynı anda en çok 6 gönderim açık olur.
+const GONDERIM_ARASI = Number(process.env.DM_ARA || 5200);
+const AYNI_ANDA = 6;
 const GUN6 = 6 * 24 * 3600 * 1000;
 
 if (!TOKEN) { console.error("IG_TOKEN yok"); process.exit(1); }
@@ -154,7 +158,9 @@ async function yorumlar(medyaId) {
 
 // DM gerçekten gittikten sonra yorumun altına herkese açık yanıt: "dosyan DM kutunda".
 // Metin kagit.json'daki "dosya" adından kurulur; hep aynı cümle olmasın diye üç kalıp döner.
+let yanitDurak = 0; // Meta açık yanıtları kısarsa bu ana kadar yalnız DM gider
 async function yorumaYanit(c, k, ad) {
+  if (Date.now() < yanitDurak) return;
   const d = k.dosya || "Dosyan";
   // "siz": true olan kayıt veliye yazılmıştır, yanıt da siz diliyle gider.
   const kalip = k.siz ? [
@@ -172,7 +178,11 @@ async function yorumaYanit(c, k, ad) {
       await api(`${API}/${c.id}/replies`, { method: "POST", body: new URLSearchParams({ message }) });
       console.log(`  ${ad}: yoruma yanıt yazıldı`);
       return;
-    } catch (e) { console.log(`  ${ad}: yorum yanıtı HATA (${i}/3) ${e.message}`); await bekle(4000); }
+    } catch (e) {
+      console.log(`  ${ad}: yorum yanıtı HATA (${i}/3) ${e.message}`);
+      if (e.kod === 368 || sinirDoldu(e)) { yanitDurak = Date.now() + 30 * 60 * 1000; console.log(`  açık yanıtlara 30 dk ara, DM sürüyor. ölçüm: ${e.olcum}`); return; }
+      await bekle(4000);
+    }
   }
 }
 
@@ -189,8 +199,9 @@ async function sinifHatirlat(c, tumu, ad) {
   console.log(`  ${ad}: sınıf hatırlatması yazıldı`);
 }
 
-let ilkKayit = 0;
+let ilkKayit = 0, turDoldu = false, sonGonderim = 0;
 async function tur() {
+  turDoldu = false;
   // Uzun iş sürerken kagit.json ya da mesaj metni değişirse her tur en güncel hali al.
   if (process.env.GITHUB_ACTIONS) {
     try { execFileSync("git", ["pull", "-q", "--rebase", "origin", "main"], { cwd: DIR, timeout: 60000 }); }
@@ -267,31 +278,47 @@ async function tur() {
           await bekle(1500);
         } catch (e) { hata++; console.log(`  ${ad}: "gelmedi" yanıtı HATA ${e.message}`); }
       }
-      for (const c of uygun) {
-        const kc = "c:" + ozet(c.id), ku = "u:" + ozet(ad + ":" + (c.username || c.id) + (k.siniflar ? ":" + sinifi(c).join(",") : ""));
-        if (sent.has(kc) || sent.has(ku)) continue;
-        if (sayi >= MAX_TUR) break;
-        sayi++;
-        if (!gonder) { console.log(`  [deneme] ${ad}: bir yorum bekliyor`); continue; }
+      // Birkaç gönderim aynı anda yürür. Yorum ve kişi, gönderim başlamadan "sent"e yazılır ki aynı kişiye iki DM açılmasın;
+      // gönderim başarısız olursa geri alınır, sonraki tur yeniden dener.
+      const yolda = new Set();
+      let kisildi = false;
+      const birGonderim = async (c, kc, ku) => {
         try {
           const yolla = (id) => dmYolla(hesap, id, k.siniflar ? sinifMetni(metin, sinifi(c), k.siniflar) : metin);
           // Yanıt olarak yazılan yoruma DM açılmazsa, aynı kişinin ana yorumu üzerinden gönder.
           try { await yolla(c.id); }
           catch (e) { if (!sinirDoldu(e) && !zamanAsimi(e) && c.ust && c.ust.username === c.username && !sent.has("c:" + ozet(c.ust.id))) await yolla(c.ust.id); else throw e; }
           fs.appendFileSync(DKAYIT, `${kc}\t${ad}\t${new Date().toISOString()}\n${ku}\t${ad}\n`);
-          sent.add(kc); sent.add(ku); yeni++; gidis[kc] = Date.now();
+          yeni++; gidis[kc] = Date.now();
           console.log(`  ${ad}: mesaj gönderildi`);
-          await yorumaYanit(c.ust ? { id: c.ust.id, username: c.username } : c, k, ad);
           if (yeni % 10 === 0) kaydet(); // uzun turda iş kesilirse kayıt kaybolmasın
-          await bekle(1500);
+          await yorumaYanit(c.ust ? { id: c.ust.id, username: c.username } : c, k, ad);
         } catch (e) {
           console.log(`  ${ad}: HATA ${e.message}`);
+          sent.delete(ku);
           // Meta gönderimi kıstı: bu turda ısrar etme, sonraki turda en eski bekleyenden sür.
-          if (sinirDoldu(e)) { dolu = true; console.log(`  ölçüm: ${e.olcum}`); if (!yeni) hata++; ilkKayit = (ilkKayit + i + 1) % n; break dis; }
-          if (/already|replied|expired|7 days|outside|bulunam/i.test(e.message)) { fs.appendFileSync(DKAYIT, `${kc}\t${ad}\tATLANDI\n`); sent.add(kc); yeni++; }
-          else hata++;
+          if (sinirDoldu(e)) { sent.delete(kc); if (!kisildi) console.log(`  ölçüm: ${e.olcum}`); kisildi = true; return; }
+          if (/already|replied|expired|7 days|outside|bulunam/i.test(e.message)) { fs.appendFileSync(DKAYIT, `${kc}\t${ad}\tATLANDI\n`); yeni++; }
+          else { sent.delete(kc); hata++; }
         }
+      };
+      for (const c of uygun) {
+        const kc = "c:" + ozet(c.id), ku = "u:" + ozet(ad + ":" + (c.username || c.id) + (k.siniflar ? ":" + sinifi(c).join(",") : ""));
+        if (sent.has(kc) || sent.has(ku)) continue;
+        if (sayi >= MAX_TUR) break;
+        if (!gonder) { sayi++; console.log(`  [deneme] ${ad}: bir yorum bekliyor`); continue; }
+        while (yolda.size >= AYNI_ANDA) await Promise.race(yolda);
+        const ara = sonGonderim + GONDERIM_ARASI - Date.now();
+        if (ara > 0) await bekle(ara);
+        if (kisildi) break;
+        if (sent.has(kc) || sent.has(ku)) continue;
+        sayi++; sonGonderim = Date.now();
+        sent.add(kc); sent.add(ku);
+        const is = birGonderim(c, kc, ku).finally(() => yolda.delete(is));
+        yolda.add(is);
       }
+      await Promise.all(yolda);
+      if (kisildi) { dolu = true; if (!yeni) hata++; ilkKayit = (ilkKayit + i + 1) % n; break dis; }
       // Yön gösterildikten sonra "ettim", "tekrar atar mısınız" ya da yeniden sınıfını yazana DM bir kez daha gider.
       for (const c of yeniYazan) {
         const u = c.username, kc = "c:" + ozet(c.id), ky = "y:" + ozet(ad + ":" + u);
@@ -323,6 +350,8 @@ async function tur() {
         }
       }
       if (gonder && hata === hataOnce && sayi < MAX_TUR) sonTarama[tk] = { sayi: adet, an: taramaAni };
+      // Tur doldu: beklemeden yeni tura geç, sıra bir sonraki kayıttan başlasın ki yığılan gönderi öbürlerini bekletmesin.
+      if (gonder && sayi >= MAX_TUR) { turDoldu = true; ilkKayit = (ilkKayit + i + 1) % n; break dis; }
     }
   }
   if (yeni) kaydet();
@@ -340,6 +369,6 @@ async function tur() {
     if (hataBasi && Date.now() - hataBasi > 3600 * 1000) { console.error("1 saattir DM işi hata veriyor, kontrol gerekli."); process.exit(1); }
     if (tek) break;
     if (Date.now() - bas + TUR_ARASI > TOPLAM_SURE) break;
-    await bekle(TUR_ARASI); 
+    await bekle(turDoldu ? 5000 : TUR_ARASI);
   } while (true);
 })();
