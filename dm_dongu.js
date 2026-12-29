@@ -51,8 +51,10 @@ function sinifMetni(sablon, sinifLar, linkler) {
 // Yalnız DM'i gerçekten gitmiş kişiye yazılır; DM'i sırada bekleyene "takip et" denmez. Eski yorumlara dönülmez.
 const OLUMSUZ_BAS = Date.parse("2026-12-28T17:00:00Z");
 const olumsuzMu = (t) => /\b(gelm[ae](d|mis)|gelmiyo|ulasma|ulasmiyo|dusme(d|mis)|gonderme(d|mis)|atma(d|mis)|alamad|goremed|goremiyo|bulamad|gorunmu|gozukmu)|\byok\b(?!\s*mu)|\b(hani|nerde|nerede)\b/.test(sade(t));
-const takipMi = (t) => /\bett?im\b|\btakip(teyim| ediyorum| ettik|ledim)|\btakibe aldi|\b(tekrar|yeniden|bir daha|bi daha) (at|gonder|yolla)/.test(sade(t));
+const takipMi = (t) => /\bett?im\b|\btakip(teyi[mz]| ediyo| ettik|ledi[mk])|\btakibe aldi|\b(tekrar|yeniden|bir daha|bi daha) (at|gonder|yolla)/.test(sade(t));
 const yonlendirmeMi = (t) => /istek kutu|iletil|takip etme/.test(sade(t));
+// Her açık yanıt artık "bizi takip et" diyor (kullanıcı kuralı, 30 Aralık 2026). Ondan sonra "ettim" yazan da DM'i yeniden alır.
+const takipDendiMi = (t) => /bizi takip e(t|d)/.test(sade(t));
 const istTarih = (iso) => new Date(new Date(iso).getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
 
 async function api(url, opts = {}) {
@@ -159,18 +161,23 @@ async function yorumlar(medyaId) {
 // DM gerçekten gittikten sonra yorumun altına herkese açık yanıt: "dosyan DM kutunda".
 // Metin kagit.json'daki "dosya" adından kurulur; hep aynı cümle olmasın diye üç kalıp döner.
 let yanitDurak = 0; // Meta açık yanıtları kısarsa bu ana kadar yalnız DM gider
-async function yorumaYanit(c, k, ad) {
+// 30 Aralık 2026 (kullanıcı): yanıt "bizi takip et, yoksa mesaj DM kutuna düşmez" der. Takip ettiğini yazana bu denmez (takipte: true).
+async function yorumaYanit(c, k, ad, takipte) {
   if (Date.now() < yanitDurak) return;
   const d = k.dosya || "Dosyan";
   // "siz": true olan kayıt veliye yazılmıştır, yanıt da siz diliyle gider.
-  const kalip = k.siz ? [
+  const kalip = takipte ? (k.siz ? [
     `${d} DM kutunuzda 📩 Göremezseniz mesaj isteklerine de bakın.`,
-    `${d} DM kutunuzda 📩 Görünmüyorsa istekler bölümüne bakın.`,
-    `Gönderdik! ${d} DM kutunuzda 📩 İstekler bölümüne de bakın.`,
   ] : [
     `${d} DM kutunda 📩 Göremezsen mesaj isteklerine de bak.`,
-    `${d} DM kutunda 📩 Görünmüyorsa istekler bölümüne bak.`,
-    `Gönderdik! ${d} DM kutunda 📩 İstekler bölümüne de bak.`,
+  ]) : k.siz ? [
+    `${d} gönderildi 📩 Bizi takip edin, yoksa mesaj DM kutunuza düşmez. Göremezseniz mesaj isteklerine de bakın.`,
+    `Gönderdik! 📩 Takip etmiyorsanız bizi takip edin, yoksa mesaj DM kutunuza düşmez. Göremezseniz istekler bölümüne bakın.`,
+    `${d} gönderildi 📩 Bizi takip etmiyorsanız mesaj DM kutunuza düşmez, önce takip edin. Sonra istekler bölümüne de bakın.`,
+  ] : [
+    `${d} gönderildi 📩 Bizi takip et, yoksa mesaj DM kutuna düşmez. Göremezsen mesaj isteklerine de bak.`,
+    `Gönderdik! 📩 Takip etmiyorsan bizi takip et, yoksa mesaj DM kutuna düşmez. Göremezsen istekler bölümüne bak.`,
+    `${d} gönderildi 📩 Bizi takip etmiyorsan mesaj DM kutuna düşmez, hemen takip et. Sonra istekler bölümüne de bak.`,
   ];
   const message = (c.username ? `@${c.username} ` : "") + kalip[parseInt(ozet(c.id).slice(0, 6), 16) % kalip.length];
   for (let i = 1; i <= 3; i++) {
@@ -190,9 +197,9 @@ async function yorumaYanit(c, k, ad) {
 async function sinifHatirlat(c, tumu, ad) {
   const l = tumu.slice(0, -1).join(", ") + " ya da " + tumu[tumu.length - 1];
   const kalip = [
-    `Sınıfını belirtmeyi unutmuşsun 🙂 Yoruma ${l} yaz, kâğıdın DM kutuna gelsin.`,
-    `Sınıfını yazmayı unutmuşsun 🙂 Yoruma ${l} yazarsan kâğıdını gönderelim.`,
-    `Hangi sınıfta olduğunu yazmamışsın 🙂 Yoruma ${l} yaz, kâğıdın gelsin.`,
+    `Sınıfını belirtmeyi unutmuşsun 🙂 Bizi takip et, yoruma ${l} yaz, kâğıdın DM kutuna gelsin.`,
+    `Sınıfını yazmayı unutmuşsun 🙂 Bizi takip et, yoruma ${l} yaz, kâğıdını gönderelim.`,
+    `Hangi sınıfta olduğunu yazmamışsın 🙂 Bizi takip et, yoruma ${l} yaz, kâğıdın gelsin.`,
   ];
   const message = (c.username ? `@${c.username} ` : "") + kalip[parseInt(ozet(c.id).slice(0, 6), 16) % kalip.length];
   await api(`${API}/${c.id}/replies`, { method: "POST", body: new URLSearchParams({ message }) });
@@ -265,7 +272,7 @@ async function tur() {
       const yeniYazan = hepsi.filter((c) => taze(c) && c.username && an(c) >= OLUMSUZ_BAS).sort((x, y) => an(x) - an(y));
       const giden = (u) => hepsi.filter((c) => c.username === u && gidis["c:" + ozet(c.id)]);
       const dmAni = (u) => Math.min(...giden(u).map((c) => gidis["c:" + ozet(c.id)]));
-      const yonAni = (u) => Math.min(...hepsi.filter((c) => (c.username === hesap.kullanici && c.ust && c.ust.username === u && yonlendirmeMi(c.text)) || (c.username === u && olumsuzMu(c.text) && an(c) > dmAni(u))).map(an));
+      const yonAni = (u) => Math.min(...hepsi.filter((c) => (c.username === hesap.kullanici && c.ust && (yonlendirmeMi(c.text) ? c.ust.username === u : takipDendiMi(c.text) && c.text.split(/\s/)[0] === "@" + u)) || (c.username === u && olumsuzMu(c.text) && an(c) > dmAni(u))).map(an));
       const anahtar = !k.siniflar ? (k.kelime ? k.kelime[0].toLocaleUpperCase("tr") : "KÂĞIT") : tumu.length > 1 ? "sınıfını" : tumu[0];
       for (const c of yeniYazan) {
         const ko = "o:" + ozet(ad + ":" + c.username), ustId = c.ust ? c.ust.id : c.id;
@@ -292,7 +299,7 @@ async function tur() {
           yeni++; gidis[kc] = Date.now();
           console.log(`  ${ad}: mesaj gönderildi`);
           if (yeni % 10 === 0) kaydet(); // uzun turda iş kesilirse kayıt kaybolmasın
-          await yorumaYanit(c.ust ? { id: c.ust.id, username: c.username } : c, k, ad);
+          await yorumaYanit(c.ust ? { id: c.ust.id, username: c.username } : c, k, ad, takipMi(c.text));
         } catch (e) {
           console.log(`  ${ad}: HATA ${e.message}`);
           sent.delete(ku);
@@ -335,7 +342,7 @@ async function tur() {
           fs.appendFileSync(DKAYIT, `${kc}\t${ad}\t${new Date().toISOString()}\n${ky}\t${ad}\tYENIDEN\n`);
           sent.add(kc); sent.add(ky); yeni++;
           console.log(`  ${ad}: mesaj yeniden gönderildi`);
-          await yorumaYanit({ id: ust.id, username: u }, k, ad);
+          await yorumaYanit({ id: ust.id, username: u }, k, ad, true);
           await bekle(1500);
         } catch (e) {
           console.log(`  ${ad}: yeniden gönderim HATA ${e.message}`);
