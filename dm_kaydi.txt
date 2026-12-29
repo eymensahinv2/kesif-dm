@@ -521,3 +521,4 @@ c:8efce0f52a1c8da170694512	matematik_reels	2026-12-29T13:41:17.441Z
 u:e4d62efd53e3e68bb00472dd	matematik_reels
 c:9584d0d305b59dcd9347d512	matematik_reels	2026-12-29T13:41:26.996Z
 u:c17ed0ea4c8c7355770a315e	matematik_reels
+o:7cfecc5db6a10a72e5df3fb7	matematik_reels	OLUMSUZ
