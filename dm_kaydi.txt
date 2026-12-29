@@ -1137,3 +1137,23 @@ c:8d56e7e36d5387bee57a43e2	matematik_reels	2026-12-29T18:25:26.519Z
 u:082c790792ebb99ad82289a7	matematik_reels
 c:9dd83ee31f13dfa7c9d582a7	matematik_reels	2026-12-29T18:25:34.829Z
 u:ed61284534e3b1682bcc6fee	matematik_reels
+c:5c519a3b31cec1b97e2f0b66	turkce7_yazili	2026-12-29T18:27:49.847Z
+u:db3cb336dce1ec034b67177f	turkce7_yazili
+c:afc079da40ab01deaf72e5c2	matematik_reels	2026-12-29T18:28:06.187Z
+u:95930060b5fd711b0c4f675e	matematik_reels
+c:191d43500b862920b0a295e4	matematik_reels	2026-12-29T18:28:14.422Z
+u:489c33b140bb63e17c3093d2	matematik_reels
+c:357961e61355936120ccd055	matematik_reels	2026-12-29T18:28:22.809Z
+u:3ece6a34f1f62f4bfa55c441	matematik_reels
+c:772577f6bb7e421abe436d3a	matematik_reels	2026-12-29T18:28:31.688Z
+u:6f9dade86497b5be85ca679e	matematik_reels
+c:064f8496dac8acedbc1dcc3a	matematik_reels	2026-12-29T18:28:39.715Z
+u:c5fb2127b6b7804737ce86f7	matematik_reels
+c:0e5e879832414dde2a5756e0	matematik_reels	2026-12-29T18:28:48.037Z
+u:fcae4cc136dcda0c06d22b15	matematik_reels
+c:7d5878cdc28ea8188bccc5d2	matematik_reels	2026-12-29T18:28:57.398Z
+u:7cd8b6532a5347caadc72ad4	matematik_reels
+c:afaa2539c88f08ca1972ce0d	matematik_reels	2026-12-29T18:29:05.450Z
+u:ddfa0ebb691b4d3decc3da55	matematik_reels
+c:506e61a6ab57ab3fc2a1701e	matematik_reels	2026-12-29T18:29:13.688Z
+u:21ab1c6212b24b4199d23574	matematik_reels
