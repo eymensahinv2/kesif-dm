@@ -18,8 +18,8 @@ const DKAYIT = path.join(DIR, "dm_kaydi.txt");
 const TUR_ARASI = 2 * 60 * 1000;
 const TOPLAM_SURE = (350) * 60 * 1000; // 5 sa 50 dk (GitHub iş sınırı 6 sa)
 const MAX_TUR = 60; // bir turda en çok mesaj
-// Meta sınırı hesap başına saatte 750 özel yanıt. 5,2 saniyede bir yeni gönderim = saatte en çok ~690 (29 Aralık 2026:
-// Reels saatte 300+ yorum aldı, tek tek gönderim saatte ~200'de kalıyordu). Aynı anda en çok 6 gönderim açık olur.
+// Meta'nın yazılı sınırı saatte 750 özel yanıt; 5,2 saniyede bir gönderim bunun altında kalır, aynı anda en çok 6 gönderim açık olur.
+// Ölçülen gerçek fren daha düşük: son 60 dakikada ~130 DM'de kod 613/2534040 geliyor (29 Aralık 2026, 9 durmanın 9'unda 125-138).
 const GONDERIM_ARASI = Number(process.env.DM_ARA || 5200);
 const AYNI_ANDA = 6;
 const GUN6 = 6 * 24 * 3600 * 1000;
@@ -71,7 +71,7 @@ async function api(url, opts = {}) {
   return j;
 }
 
-// DM, Facebook sayfası üzerinden sayfa anahtarıyla gider: Meta'nın belgelediği yol, saatte 750 yanıt.
+// DM, Facebook sayfası üzerinden sayfa anahtarıyla gider: Meta'nın belgelediği yol (ölçülen fren saatte ~130 DM).
 // Eski yol (/{ig-id}/messages, sistem anahtarı) uygulama kotasına giriyor, saatte ~20 DM'de tıkanıyordu (29 Aralık 2026).
 // Sayfa anahtarı yalnız bellekte durur, kayda yazılmaz. Sayfa yolu yetki hatası verirse eski yol denenir.
 const sayfaAnahtari = {};
