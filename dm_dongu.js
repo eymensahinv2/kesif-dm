@@ -10,7 +10,7 @@ const { execFileSync } = require("child_process");
 
 const DIR = __dirname;
 const API = "https://graph.facebook.com/v21.0";
-const HESAP = { lgs: { id: "17841460914032222", kullanici: "kesifcocukakademisi" } };
+const HESAP = { lgs: { id: "17841460914032222", kullanici: "kesifcocukakademisi", sayfa: "102860019581015" } };
 const TOKEN = (process.env.IG_TOKEN || "").trim();
 const gonder = process.argv.includes("--gonder");
 const tek = process.argv.includes("--tek");
@@ -60,10 +60,34 @@ async function api(url, opts = {}) {
     const e = new Error((j.error && j.error.message) || ("HTTP " + r.status));
     // Sınır hatasında Meta'nın kendi ölçümü kayda geçsin (uzun kimlik numaraları gizlenir).
     const olcum = ["x-app-usage", "x-business-use-case-usage"].map((h) => (r.headers && r.headers.get(h)) ? h + " " + r.headers.get(h) : "").filter(Boolean).join(" | ");
+    e.kod = (j.error && j.error.code) || r.status;
     e.olcum = `kod ${(j.error && j.error.code) || r.status}/${(j.error && j.error.error_subcode) || "-"} ${olcum}`.replace(/\d{10,}/g, "…");
     throw e;
   }
   return j;
+}
+
+// DM, Facebook sayfası üzerinden sayfa anahtarıyla gider: Meta'nın belgelediği yol, saatte 750 yanıt.
+// Eski yol (/{ig-id}/messages, sistem anahtarı) uygulama kotasına giriyor, saatte ~20 DM'de tıkanıyordu (29 Aralık 2026).
+// Sayfa anahtarı yalnız bellekte durur, kayda yazılmaz. Sayfa yolu yetki hatası verirse eski yol denenir.
+const sayfaAnahtari = {};
+async function dmYolla(hesap, yorumId, text) {
+  const istek = (yol, anahtar) => api(`${API}/${yol}/messages`, {
+    method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, anahtar ? { Authorization: "Bearer " + anahtar } : {}),
+    body: JSON.stringify({ recipient: { comment_id: yorumId }, message: { text } }),
+  });
+  if (!sayfaAnahtari[hesap.sayfa]) {
+    try { sayfaAnahtari[hesap.sayfa] = (await api(`${API}/${hesap.sayfa}?fields=access_token`)).access_token; }
+    catch (e) { console.log("Uyarı: sayfa anahtarı alınamadı, eski yol kullanılıyor: " + e.message); }
+  }
+  if (!sayfaAnahtari[hesap.sayfa]) return istek(hesap.id);
+  try { return await istek(hesap.sayfa, sayfaAnahtari[hesap.sayfa]); }
+  catch (e) {
+    if (![10, 190, 200].includes(e.kod)) throw e;
+    if (e.kod === 190) delete sayfaAnahtari[hesap.sayfa];
+    console.log("Uyarı: sayfa yolu yetki hatası verdi, eski yol deneniyor: " + e.message);
+    return istek(hesap.id);
+  }
 }
 
 const gidis = {}; // "c:" anahtarı -> DM'in gittiği an
@@ -104,7 +128,8 @@ async function olumsuzYanit(ustId, kullanici, a, k, ad) {
 const TAM_TARAMA = 10 * 60 * 1000;
 const medyaListesi = {}; // hesap -> { an, veri }
 const sonTarama = {};    // kayıt + gönderi -> { sayi, an }
-const sinirDoldu = (e) => /\(#4\)|request limit/i.test(e.message);
+const sinirDoldu = (e) => [4, 17, 32, 613, 80001, 80002, 80006].includes(e.kod) || /\(#4\)|request limit|too many calls/i.test(e.message);
+const zamanAsimi = (e) => e.name === "TimeoutError" || e.name === "AbortError";
 async function hesapListesi(hesapId) {
   const l = medyaListesi[hesapId] || (medyaListesi[hesapId] = { an: 0, veri: null });
   if (Date.now() - l.an < TUR_ARASI / 2) return l.veri || [];
@@ -249,17 +274,15 @@ async function tur() {
         sayi++;
         if (!gonder) { console.log(`  [deneme] ${ad}: bir yorum bekliyor`); continue; }
         try {
-          const yolla = (id) => api(`${API}/${hesap.id}/messages`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ recipient: { comment_id: id }, message: { text: k.siniflar ? sinifMetni(metin, sinifi(c), k.siniflar) : metin } }),
-          });
+          const yolla = (id) => dmYolla(hesap, id, k.siniflar ? sinifMetni(metin, sinifi(c), k.siniflar) : metin);
           // Yanıt olarak yazılan yoruma DM açılmazsa, aynı kişinin ana yorumu üzerinden gönder.
           try { await yolla(c.id); }
-          catch (e) { if (c.ust && c.ust.username === c.username && !sent.has("c:" + ozet(c.ust.id))) await yolla(c.ust.id); else throw e; }
+          catch (e) { if (!sinirDoldu(e) && !zamanAsimi(e) && c.ust && c.ust.username === c.username && !sent.has("c:" + ozet(c.ust.id))) await yolla(c.ust.id); else throw e; }
           fs.appendFileSync(DKAYIT, `${kc}\t${ad}\t${new Date().toISOString()}\n${ku}\t${ad}\n`);
           sent.add(kc); sent.add(ku); yeni++; gidis[kc] = Date.now();
           console.log(`  ${ad}: mesaj gönderildi`);
           await yorumaYanit(c.ust ? { id: c.ust.id, username: c.username } : c, k, ad);
+          if (yeni % 10 === 0) kaydet(); // uzun turda iş kesilirse kayıt kaybolmasın
           await bekle(1500);
         } catch (e) {
           console.log(`  ${ad}: HATA ${e.message}`);
@@ -281,10 +304,7 @@ async function tur() {
         const ust = c.ust || c;
         try {
           const sn = k.siniflar ? (sinifi(c).length ? sinifi(c) : sinifi(giden(u)[0])) : null;
-          await api(`${API}/${hesap.id}/messages`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ recipient: { comment_id: c.id }, message: { text: sn ? sinifMetni(metin, sn, k.siniflar) : metin } }),
-          });
+          await dmYolla(hesap, c.id, sn ? sinifMetni(metin, sn, k.siniflar) : metin);
           fs.appendFileSync(DKAYIT, `${kc}\t${ad}\t${new Date().toISOString()}\n${ky}\t${ad}\tYENIDEN\n`);
           sent.add(kc); sent.add(ky); yeni++;
           console.log(`  ${ad}: mesaj yeniden gönderildi`);
@@ -293,7 +313,7 @@ async function tur() {
         } catch (e) {
           console.log(`  ${ad}: yeniden gönderim HATA ${e.message}`);
           if (sinirDoldu(e)) { dolu = true; console.log(`  ölçüm: ${e.olcum}`); if (!yeni) hata++; ilkKayit = (ilkKayit + i + 1) % n; break dis; }
-          if (e.name === "TimeoutError" || e.name === "AbortError") { hata++; continue; }
+          if (zamanAsimi(e)) { hata++; continue; }
           // Yanıtın altına DM açılmıyorsa yeni yorum istenir; o yorum yukarıdaki yoldan DM alır.
           fs.appendFileSync(DKAYIT, `${kc}\t${ad}\tATLANDI\n`); sent.add(kc); yeni++;
           if (c.ust) {
@@ -320,6 +340,6 @@ async function tur() {
     if (hataBasi && Date.now() - hataBasi > 3600 * 1000) { console.error("1 saattir DM işi hata veriyor, kontrol gerekli."); process.exit(1); }
     if (tek) break;
     if (Date.now() - bas + TUR_ARASI > TOPLAM_SURE) break;
-    await bekle(TUR_ARASI); // Meta saatlik pay (x-app-usage total_time) %100'ü geçince DM'i durdurur, altına inince sürer
+    await bekle(TUR_ARASI); 
   } while (true);
 })();
