@@ -1,1 +1,2 @@
 # DM yolu ve sinir anlari (dm_dongu.js yazar; saatler UTC)
+2026-12-30T09:39:54.567Z	ig yolu: kapandı, sayfa yoluna dönüldü | kod 200/2534066 x-app-usage {"call_count":0,"total_cputime":0,"total_time":0}
