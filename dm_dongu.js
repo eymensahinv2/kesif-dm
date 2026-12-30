@@ -70,25 +70,66 @@ async function api(url, opts = {}) {
     e.olcum = `kod ${(j.error && j.error.code) || r.status}/${(j.error && j.error.error_subcode) || "-"} ${olcum}`.replace(/\d{10,}/g, "…");
     throw e;
   }
+  if (opts.olcumAl && r.headers) opts.olcumAl(["x-app-usage", "x-business-use-case-usage"].map((h) => r.headers.get(h) ? h + " " + r.headers.get(h) : "").filter(Boolean).join(" | ").replace(/\d{10,}/g, "…"));
   return j;
 }
 
-// DM, Facebook sayfası üzerinden sayfa anahtarıyla gider: Meta'nın belgelediği yol (ölçülen fren saatte ~130 DM).
-// Eski yol (/{ig-id}/messages, sistem anahtarı) uygulama kotasına giriyor, saatte ~20 DM'de tıkanıyordu (29 Aralık 2026).
-// Sayfa anahtarı yalnız bellekte durur, kayda yazılmaz. Sayfa yolu yetki hatası verirse eski yol denenir.
+// Yol durumu ve sınır anları olcum.txt'ye yazılır (kimlik, kullanıcı adı yok): iş sürerken GitHub kaydı okunamıyor, bu dosya okunuyor.
+const OLCUM = path.join(DIR, "olcum.txt");
+let olcumKirli = false, sonSinirKaydi = 0;
+function olcumYaz(m) {
+  console.log("  ölçüm: " + m);
+  try { fs.appendFileSync(OLCUM, `${new Date().toISOString()}\t${m}\n`); olcumKirli = true; } catch (e) { console.log("Uyarı: ölçüm yazılamadı: " + e.message); }
+}
+const son60 = () => Object.values(gidis).filter((t) => Date.now() - t < 3600 * 1000).length;
+
+// DM iki belgeli yoldan gidebilir, ikisi de sayfa anahtarıyla:
+//  1) /{ig-id}/messages: Meta'nın Instagram özel yanıt belgesindeki yol. 30 Aralık 2026'dan beri önce bu denenir; tavanı ölçülüyor.
+//  2) /{sayfa-id}/messages: 29 Aralık'ta kullanılan yol, ölçülen fren saatte ~130 DM.
+// 1. yol, 2. yolun tavanına varmadan kısılırsa ya da reddederse bu iş boyunca 2. yola dönülür (bugünkünden yavaş olamaz).
+// Tavana varılmışken gelen sınırda öbür yola geçilmez, Meta'nın istediği gibi beklenir. İki yol aynı DM için arka arkaya
+// yalnız Meta kesin reddettiyse denenir; zaman aşımında denenmez (mesaj gitmiş olabilir).
+// Sistem anahtarıyla /{ig-id}/messages uygulama kotasına giriyor, saatte ~20 DM'de tıkanıyordu; o yalnız son çare.
+// Sayfa anahtarı yalnız bellekte durur, kayda yazılmaz.
+const ESKI_TAVAN = 120;
 const sayfaAnahtari = {};
+const igYolu = { acik: true, hata: 0, ilk: false };
+const kesinRet = (e) => [3, 10, 100].includes(e.kod) || (e.kod >= 200 && e.kod < 300);
 async function dmYolla(hesap, yorumId, text) {
+  let baslik = "";
   const istek = (yol, anahtar) => api(`${API}/${yol}/messages`, {
     method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, anahtar ? { Authorization: "Bearer " + anahtar } : {}),
-    body: JSON.stringify({ recipient: { comment_id: yorumId }, message: { text } }),
+    body: JSON.stringify({ recipient: { comment_id: yorumId }, message: { text } }), olcumAl: (o) => { baslik = o; },
   });
   if (!sayfaAnahtari[hesap.sayfa]) {
     try { sayfaAnahtari[hesap.sayfa] = (await api(`${API}/${hesap.sayfa}?fields=access_token`)).access_token; }
     catch (e) { console.log("Uyarı: sayfa anahtarı alınamadı, eski yol kullanılıyor: " + e.message); }
   }
-  if (!sayfaAnahtari[hesap.sayfa]) return istek(hesap.id);
-  try { return await istek(hesap.sayfa, sayfaAnahtari[hesap.sayfa]); }
+  const anahtar = sayfaAnahtari[hesap.sayfa];
+  if (!anahtar) return istek(hesap.id);
+  if (igYolu.acik) {
+    try {
+      const j = await istek(hesap.id, anahtar);
+      igYolu.hata = 0;
+      if (!igYolu.ilk) { igYolu.ilk = true; olcumYaz(`ig yolu: ilk DM gitti, son 60 dk ${son60()} DM | ${baslik}`); }
+      return j;
+    } catch (e) {
+      const n = son60();
+      if (sinirDoldu(e)) {
+        if (n >= ESKI_TAVAN && igYolu.acik) {
+          if (Date.now() - sonSinirKaydi > 10 * 60 * 1000) { sonSinirKaydi = Date.now(); olcumYaz(`ig yolu: sınır, son 60 dk ${n} DM | ${e.olcum}`); }
+          throw e;
+        }
+        if (igYolu.acik) { igYolu.acik = false; olcumYaz(`ig yolu: ${n} DM'de kısıldı, sayfa yoluna dönüldü | ${e.olcum}`); }
+      } else if (kesinRet(e)) {
+        igYolu.hata++;
+        if (igYolu.acik && (e.kod !== 100 || igYolu.hata >= 8)) { igYolu.acik = false; olcumYaz(`ig yolu: kapandı, sayfa yoluna dönüldü | ${e.olcum}`); }
+      } else if (e.kod !== 190) throw e;
+    }
+  }
+  try { return await istek(hesap.sayfa, anahtar); }
   catch (e) {
+    if (sinirDoldu(e) && Date.now() - sonSinirKaydi > 10 * 60 * 1000) { sonSinirKaydi = Date.now(); olcumYaz(`sayfa yolu: sınır, son 60 dk ${son60()} DM | ${e.olcum}`); }
     if (![10, 190, 200].includes(e.kod)) throw e;
     if (e.kod === 190) delete sayfaAnahtari[hesap.sayfa];
     console.log("Uyarı: sayfa yolu yetki hatası verdi, eski yol deneniyor: " + e.message);
@@ -105,8 +146,9 @@ function kayitOku() {
 
 function kaydet() {
   if (!process.env.GITHUB_ACTIONS) return;
+  olcumKirli = false;
   try {
-    execFileSync("git", ["add", "dm_kaydi.txt"], { cwd: DIR, timeout: 60000 });
+    execFileSync("git", ["add", "dm_kaydi.txt", "olcum.txt"], { cwd: DIR, timeout: 60000 });
     execFileSync("git", ["commit", "-q", "-m", "dm kaydi"], { cwd: DIR, timeout: 60000 });
     for (let i = 0; i < 4; i++) {
       try { execFileSync("git", ["pull", "-q", "--rebase", "origin", "main"], { cwd: DIR, timeout: 60000 }); execFileSync("git", ["push", "-q"], { cwd: DIR, timeout: 60000 }); return; }
@@ -361,7 +403,7 @@ async function tur() {
       if (gonder && sayi >= MAX_TUR) { turDoldu = true; ilkKayit = (ilkKayit + i + 1) % n; break dis; }
     }
   }
-  if (yeni) kaydet();
+  if (yeni || olcumKirli) kaydet();
   console.log(`${new Date().toISOString()} tur bitti, ${gonder ? `gönderilen: ${yeni}` : `bekleyen: ${sayi}`}${dolu ? ", Meta gönderimi kıstı, sonraki turda sürecek" : ""}`);
   return hata;
 }
