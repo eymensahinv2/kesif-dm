@@ -2916,3 +2916,7 @@ c:3828742410184711e4434ca2	matematik_reels	2026-12-30T04:45:39.368Z
 u:08457cf6d22e7148c437e556	matematik_reels
 c:8e5fbe33f7fb888040442aa1	matematik_reels	2026-12-30T04:45:43.677Z
 u:67ddb4e1e589e61be80388a4	matematik_reels
+c:e29687ca23d5cb986f9c236f	matematik_reels	2026-12-30T04:48:05.073Z
+u:1114e3cf5c62e49a147de3ac	matematik_reels
+c:a40d30360a6736abdf7d5f46	matematik_reels	2026-12-30T04:48:10.896Z
+y:c54ea6455a036545f308d314	matematik_reels	YENIDEN
