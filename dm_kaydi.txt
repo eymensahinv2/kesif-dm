@@ -6167,3 +6167,8 @@ c:0b8c228af0d154a3cd064b3a	matematik_reels	2027-01-01T21:00:28.142Z
 u:ff4f98b3c37f31f15009f633	matematik_reels
 c:2890bbd06633d69a54099842	matematik_reels	2027-01-01T21:00:28.260Z
 u:8eefaf09df11a0aaeac13491	matematik_reels
+o:8cad6c53cd7b02f1e213a892	matematik_reels	OLUMSUZ
+c:c724e9390b976d6c2c6ca140	matematik_reels	2027-01-01T21:03:29.811Z
+u:5e39f05832245f76446c5dfe	matematik_reels
+c:84c3231f3bf6be562fa3dab1	matematik_reels	2027-01-01T21:03:36.293Z
+u:d544e80624bc7eddc38da2f9	matematik_reels
