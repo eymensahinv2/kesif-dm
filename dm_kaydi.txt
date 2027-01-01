@@ -5064,3 +5064,11 @@ c:e7e709cc1074dafa7f0681c7	matematik_reels	2027-01-01T07:36:34.738Z
 u:1f72812a244c568a698b4938	matematik_reels
 c:b40658e601e1faee2421087d	matematik_reels	2027-01-01T07:36:39.669Z
 u:bcbdca6d8217037f4b16dbf8	matematik_reels
+c:703ac8e12a36129406816542	turkce_20net	2027-01-01T07:38:49.526Z
+u:0c749a8178c48ef8e5e65fc3	turkce_20net
+c:1190fb0fe14f8988bf44855e	matematik_reels	2027-01-01T07:39:27.188Z
+u:0afd583df676eca61bc33294	matematik_reels
+c:3384c048570ffa6d22ce41db	matematik_reels	2027-01-01T07:39:34.070Z
+u:a26039705314b7338c130fcc	matematik_reels
+c:2a501e4f00ce073759f4fa1a	turkce7_yazili	2027-01-01T07:39:42.992Z
+u:c6ce803a82a48aa90c0e0948	turkce7_yazili
