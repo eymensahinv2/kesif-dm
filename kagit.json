@@ -1,42 +1,136 @@
 {
   "_not": "Her kayit: o gun (Istanbul saati) bu hesaba paylasilan REELS'in yorumlarinda KAGIT (ya da kaydin 'kelime' listesindekilerden birini) yazana 'mesaj' dosyasi gider, ardindan yoruma 'dosya' adiyla acik yanit yazilir. aktif:false olan atlanir. tur:gorsel ise Reels yerine o gunun fotograf gonderisine bakar; siz:true ise acik yanit siz diliyle yazilir. aciklamada: ayni gun birden cok gonderi varsa yalniz aciklamasinda bu soz gecen gonderi. siniflar: yoruma sinif numarasi (5, 8/A, altinci sinif...) yazana o sinifin linki gider; numarasiz KAGIT yazana hepsi; mesaj dosyasinda {sinif} {kagit} {link} yerleri dolar.",
-  "ingilizce3": { "hesap": "lgs", "tarih": "2026-12-19", "mesaj": "kagit/ingilizce3.txt", "dosya": "İngilizce soru dosyan", "aktif": true },
-  "oncelik": { "hesap": "lgs", "tarih": "2026-12-20", "mesaj": "kagit/oncelik.txt", "dosya": "Çalışma planın", "aktif": true },
-  "yol_haritasi": { "hesap": "lgs", "tarih": "2026-12-22", "mesaj": "kagit/yol_haritasi.txt", "dosya": "Yol haritan", "aktif": true },
-  "cetvel": { "hesap": "lgs", "tarih": "2026-12-23", "mesaj": "kagit/cetvel.txt", "dosya": "Periyodik cetvelin", "kelime": ["cetvel", "cedvel", "periyodik", "peryodik", "kagit"], "aktif": true },
-  "kaynaklar": { "hesap": "lgs", "tarih": "2026-12-26", "tur": "gorsel", "mesaj": "kagit/kaynaklar.txt", "dosya": "Çalışma kâğıtlarınız", "siz": true, "aktif": true },
-  "turkce_20net": { "hesap": "lgs", "tarih": "2026-12-27", "mesaj": "kagit/turkce_20net.txt", "dosya": "Türkçe kitapçığın", "aktif": true },
-  "matematik_yazili": { "hesap": "lgs", "tarih": "2026-12-28", "tur": "gorsel", "aciklamada": "Matematik yazılısına hazırlanırken", "mesaj": "kagit/matematik_yazili.txt", "dosya": "Matematik kâğıdın", "aktif": true,
+  "ingilizce3": {
+    "hesap": "lgs",
+    "tarih": "2026-12-19",
+    "mesaj": "kagit/ingilizce3.txt",
+    "dosya": "İngilizce soru dosyan",
+    "aktif": true
+  },
+  "oncelik": {
+    "hesap": "lgs",
+    "tarih": "2026-12-20",
+    "mesaj": "kagit/oncelik.txt",
+    "dosya": "Çalışma planın",
+    "aktif": true
+  },
+  "yol_haritasi": {
+    "hesap": "lgs",
+    "tarih": "2026-12-22",
+    "mesaj": "kagit/yol_haritasi.txt",
+    "dosya": "Yol haritan",
+    "aktif": true
+  },
+  "cetvel": {
+    "hesap": "lgs",
+    "tarih": "2026-12-23",
+    "mesaj": "kagit/cetvel.txt",
+    "dosya": "Periyodik cetvelin",
+    "kelime": [
+      "cetvel",
+      "cedvel",
+      "periyodik",
+      "peryodik",
+      "kagit"
+    ],
+    "aktif": true
+  },
+  "kaynaklar": {
+    "hesap": "lgs",
+    "tarih": "2026-12-26",
+    "tur": "gorsel",
+    "mesaj": "kagit/kaynaklar.txt",
+    "dosya": "Çalışma kâğıtlarınız",
+    "siz": true,
+    "aktif": true
+  },
+  "turkce_20net": {
+    "hesap": "lgs",
+    "tarih": "2026-12-27",
+    "mesaj": "kagit/turkce_20net.txt",
+    "dosya": "Türkçe kitapçığın",
+    "aktif": true
+  },
+  "matematik_yazili": {
+    "hesap": "lgs",
+    "tarih": "2026-12-28",
+    "tur": "gorsel",
+    "aciklamada": "Matematik yazılısına hazırlanırken",
+    "mesaj": "kagit/matematik_yazili.txt",
+    "dosya": "Matematik kâğıdın",
+    "aktif": true,
     "siniflar": {
       "5": "https://drive.google.com/file/d/1GJuIrGww5aMnzec7uvc4FezjH8MnTaTH/view",
       "6": "https://drive.google.com/file/d/1AkQgrbT-Nwk_bCfSTgJO3nw8GwOBIuNf/view",
       "7": "https://drive.google.com/file/d/1SKSsugd1_5H1eJGWMkv_tATg1eVVmEiy/view",
       "8": "https://drive.google.com/file/d/1rcJRchpH-vWZxu8A3fnaKqpdQVk5hY0q/view"
-    } },
-  "matematik_reels": {"hesap": "lgs", "tarih": "2026-12-28", "aciklamada": "matematik kâğıdın mesaj kutuna gelsin", "mesaj": "kagit/matematik_yazili.txt", "dosya": "Matematik kâğıdın", "aktif": true, "siniflar": {"5": "https://drive.google.com/file/d/1GJuIrGww5aMnzec7uvc4FezjH8MnTaTH/view", "6": "https://drive.google.com/file/d/1AkQgrbT-Nwk_bCfSTgJO3nw8GwOBIuNf/view", "7": "https://drive.google.com/file/d/1SKSsugd1_5H1eJGWMkv_tATg1eVVmEiy/view", "8": "https://drive.google.com/file/d/1rcJRchpH-vWZxu8A3fnaKqpdQVk5hY0q/view"}},
-  "turkce7_yazili": { "hesap": "lgs", "tarih": "2026-12-31", "aciklamada": "beş Türkçe kâğıdın mesaj kutuna gelsin", "mesaj": "kagit/turkce7_yazili.txt", "dosya": "Türkçe kâğıtların", "aktif": true,
+    }
+  },
+  "matematik_reels": {
+    "hesap": "lgs",
+    "tarih": "2026-12-28",
+    "aciklamada": "matematik kâğıdın mesaj kutuna gelsin",
+    "mesaj": "kagit/matematik_yazili.txt",
+    "dosya": "Matematik kâğıdın",
+    "aktif": true,
+    "siniflar": {
+      "5": "https://drive.google.com/file/d/1GJuIrGww5aMnzec7uvc4FezjH8MnTaTH/view",
+      "6": "https://drive.google.com/file/d/1AkQgrbT-Nwk_bCfSTgJO3nw8GwOBIuNf/view",
+      "7": "https://drive.google.com/file/d/1SKSsugd1_5H1eJGWMkv_tATg1eVVmEiy/view",
+      "8": "https://drive.google.com/file/d/1rcJRchpH-vWZxu8A3fnaKqpdQVk5hY0q/view"
+    }
+  },
+  "turkce7_yazili": {
+    "hesap": "lgs",
+    "tarih": "2026-12-31",
+    "aciklamada": "beş Türkçe kâğıdın mesaj kutuna gelsin",
+    "mesaj": "kagit/turkce7_yazili.txt",
+    "dosya": "Türkçe kâğıtların",
+    "aktif": true,
     "siniflar": {
       "7": "https://drive.google.com/drive/folders/1c68Ax7Io-vBm-2JSdLPAAr9qIuAXeia_"
-    } },
-  "din_yazili": { "hesap": "lgs", "tarih": "2027-01-01", "aciklamada": "Din Kültürü kâğıdın mesaj kutuna gelsin", "mesaj": "kagit/din_yazili.txt", "dosya": "Din Kültürü kâğıdın", "aktif": true,
+    }
+  },
+  "din_yazili": {
+    "hesap": "lgs",
+    "tarih": "2027-01-02",
+    "aciklamada": "Din Kültürü kâğıdın mesaj kutuna gelsin",
+    "mesaj": "kagit/din_yazili.txt",
+    "dosya": "Din Kültürü kâğıdın",
+    "aktif": true,
     "siniflar": {
       "5": "https://drive.google.com/file/d/1HDcQRnHxzgJC63J0p4FBGIqHr1RyZnuG/view",
       "6": "https://drive.google.com/file/d/1lzAlh8Nuy8S-jzek8V86dqvivjNaqebi/view",
       "7": "https://drive.google.com/file/d/1o3wAWEn6axmf99EQbYgqzDUZAIFuPvcF/view",
       "8": "https://drive.google.com/file/d/16QK8nFI5zhfRNCwWsiugfuGi_ZAYi7fu/view"
-    } },
-  "fen_yazili": { "hesap": "lgs", "tarih": "2027-01-02", "aciklamada": "Fen Bilimleri kâğıdın mesaj kutuna gelsin", "mesaj": "kagit/fen_yazili.txt", "dosya": "Fen kâğıdın", "aktif": true,
+    }
+  },
+  "fen_yazili": {
+    "hesap": "lgs",
+    "tarih": "2027-01-03",
+    "aciklamada": "Fen Bilimleri kâğıdın mesaj kutuna gelsin",
+    "mesaj": "kagit/fen_yazili.txt",
+    "dosya": "Fen kâğıdın",
+    "aktif": true,
     "siniflar": {
       "5": "https://drive.google.com/file/d/1YsGzgnXGLdYux8RvwpGQUw3dMJEmpBEd/view",
       "6": "https://drive.google.com/file/d/14ZNcH1i9swX-JDLJWRmXj1--leZKEb8q/view",
       "7": "https://drive.google.com/file/d/1zjmmbg2CAWBsFo6CEJroMfVnzt_wUECH/view",
       "8": "https://drive.google.com/file/d/1ccPTZWoD6SRgZ-og6q7Wpbni7hnqs_4E/view"
-    } },
-  "turkce568_yazili": { "hesap": "lgs", "tarih": "2027-01-03", "aciklamada": "(5, 6 ya da 8), Türkçe kâğıdın mesaj kutuna gelsin", "mesaj": "kagit/turkce568_yazili.txt", "dosya": "Türkçe kâğıdın", "aktif": true,
+    }
+  },
+  "turkce568_yazili": {
+    "hesap": "lgs",
+    "tarih": "2027-01-04",
+    "aciklamada": "(5, 6 ya da 8), Türkçe kâğıdın mesaj kutuna gelsin",
+    "mesaj": "kagit/turkce568_yazili.txt",
+    "dosya": "Türkçe kâğıdın",
+    "aktif": true,
     "siniflar": {
       "5": "https://drive.google.com/file/d/1RFsgiZqHuk_xnwLJb7AHxife50mG4BUH/view",
       "6": "https://drive.google.com/file/d/1QRIZ89TNcGNx9Vvj2qx9Tx7G2B77hcwB/view",
       "7": "https://drive.google.com/file/d/1XYPSSnxcy1cD-8ixujuaKeGUpe_tVzS9/view",
       "8": "https://drive.google.com/file/d/1HiS8bLIBMDqlnN5cH-3Z2JUQVbImXiU_/view"
-    } }
+    }
+  }
 }
