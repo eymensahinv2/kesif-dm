@@ -4998,3 +4998,14 @@ c:db472b47c41c220e1dbe49af	matematik_reels	2027-01-01T07:01:36.687Z
 u:193bb3e6affc73a10a2cab85	matematik_reels
 c:0034fc085a78a689ca3b5343	matematik_reels	2027-01-01T07:01:42.088Z
 u:d9f271c8061d0107baae49a6	matematik_reels
+h:64c482660ec67ae091dbd68a	matematik_reels	HATIRLATMA
+c:81de6e06df6c74355f2b5f9e	matematik_reels	2027-01-01T07:04:29.341Z
+u:ec2d70ead03eb11955738d4d	matematik_reels
+c:e9e68a94239d92aabbace68c	matematik_reels	2027-01-01T07:04:33.725Z
+u:a37a309ada6849ba57694663	matematik_reels
+c:9c1be4494d69ac9e0896d7d1	matematik_reels	2027-01-01T07:04:40.183Z
+u:2ea86a41c4ce6d49813fb071	matematik_reels
+c:22095f019f729ed93574998c	matematik_reels	2027-01-01T07:04:49.861Z
+u:55086f49ace753b3d254a3e3	matematik_reels
+c:4df7a362e2815abf65983a4f	matematik_reels	2027-01-01T07:04:56.156Z
+y:a00495e6662d6032f312824d	matematik_reels	YENIDEN
