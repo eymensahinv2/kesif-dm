@@ -5380,3 +5380,7 @@ c:2c62edb69e651246e6a9f26e	matematik_reels	2027-01-01T11:21:32.101Z
 u:9016a6286a495ea1d4505e12	matematik_reels
 c:ee9d598a35bd67b3d78e68c2	matematik_reels	2027-01-01T11:21:37.792Z
 y:b754139e074b1a89cb38af35	matematik_reels	YENIDEN
+c:59811604bbd41f0e4e332af5	matematik_reels	2027-01-01T11:24:21.197Z
+y:fe70ab9a341b45f2a37f3179	matematik_reels	YENIDEN
+c:6298ab6aade14a664446a331	turkce7_yazili	2027-01-01T11:24:29.287Z
+u:3eea1cd1c0c11cebaf9b8a68	turkce7_yazili
