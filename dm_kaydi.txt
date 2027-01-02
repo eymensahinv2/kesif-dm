@@ -7053,3 +7053,16 @@ c:365499be88a8af7a216d9fe8	matematik_reels	2027-01-02T14:36:41.782Z
 u:50da742e71c6eaae4ce36ab8	matematik_reels
 c:c100eef13071ba4d9c4395c1	matematik_reels	2027-01-02T14:39:30.569Z
 u:22b29403c4b3fec92ade9639	matematik_reels
+h:224b21ea9156266cf9e76a33	matematik_reels	HATIRLATMA
+c:7b9b1cfc83fc6c37b8148abb	matematik_reels	2027-01-02T14:42:23.658Z
+u:c4b3ca90b8ce7d5a1f93b979	matematik_reels
+c:eb5844fdbe9b8a5c3ef65a0c	matematik_reels	2027-01-02T14:42:29.133Z
+u:a6aab3642c5c214083cf1cfb	matematik_reels
+c:3cf375b9dde6512b28c71e88	matematik_reels	2027-01-02T14:42:33.321Z
+u:bdcefbc7818eab2fc133f859	matematik_reels
+c:37dfaa8adb45b802ae4941c6	matematik_reels	2027-01-02T14:42:39.206Z
+u:577ba4a7d1f39f74e7f05f36	matematik_reels
+c:99ddf95477b6e005b6886bbb	matematik_reels	2027-01-02T14:42:45.241Z
+u:9b11ea6d25ff303c56b64e5a	matematik_reels
+c:c184721357aeec16e3b5726e	matematik_reels	2027-01-02T14:42:49.285Z
+u:05c476a1b10c467911b41796	matematik_reels
