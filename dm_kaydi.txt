@@ -7107,3 +7107,10 @@ c:6523ce9e25a66f5d40d2dc54	matematik_reels	2027-01-02T14:59:44.203Z
 u:50cf9341da190f496a6431c2	matematik_reels
 c:f008d74c0f630d5a652447c9	turkce7_yazili	2027-01-02T14:59:55.443Z
 u:13b9f3d401afe4c7cd8a366a	turkce7_yazili
+o:313b1877d51d66eb414a9632	matematik_reels	OLUMSUZ
+c:808c9d504c97272746ff9130	matematik_reels	2027-01-02T15:03:03.830Z
+u:444b808b683cd57a4c1532a1	matematik_reels
+c:0167eff5f13e22423c7b7c3f	matematik_reels	2027-01-02T15:03:08.582Z
+u:e7687355b82d37366f68a1bd	matematik_reels
+c:cbfa1e854f0ec6fdb13b55b9	matematik_reels	2027-01-02T15:03:14.072Z
+u:aa545ae568e01e4fe518b155	matematik_reels
