@@ -6666,3 +6666,10 @@ c:958974d655fb37e12637f2e0	matematik_reels	2027-01-02T10:53:36.366Z
 u:56a9f6447270066062bfba1f	matematik_reels
 c:43af012a4859750b928e9992	matematik_reels	2027-01-02T10:53:41.649Z
 u:2b1313e733fbced86673937d	matematik_reels
+o:1a17512fb4ec1f5fb40404a7	matematik_reels	OLUMSUZ
+c:3097c2b1bc8856d8b645b398	matematik_reels	2027-01-02T10:56:26.790Z
+u:ce804a5c306dc6d77aa80f26	matematik_reels
+c:65a0f369556d867fd6204b52	matematik_reels	2027-01-02T10:56:32.134Z
+u:5c91575e8b0a1fb517f09503	matematik_reels
+c:44e854a753da374f5f10d7e8	matematik_reels	2027-01-02T10:56:37.279Z
+y:cb05d05cf4ee0373cad35a9a	matematik_reels	YENIDEN
