@@ -7095,3 +7095,15 @@ c:117186e890dec5040c96c68b	matematik_reels	2027-01-02T14:56:15.235Z
 u:d9f246854fb59df98026383c	matematik_reels
 c:1a69113684d60b5d974bae1f	matematik_reels	2027-01-02T14:56:20.779Z
 u:c977ea701c16bf4e55f56e2b	matematik_reels
+c:2b77427de9b38f3a13b74dcd	matematik_reels	2027-01-02T14:59:23.680Z
+u:a8856eca9b36f64290903ae0	matematik_reels
+c:969e72149fea56ce3a6118b3	matematik_reels	2027-01-02T14:59:31.812Z
+u:a978f1bda9449c821c6b2fd7	matematik_reels
+c:6665e7982a3508799fc0a0ab	matematik_reels	2027-01-02T14:59:33.680Z
+u:5ff72b4d9a765f67ad0fdc8d	matematik_reels
+c:b402ba066260ca2dc8a966a2	matematik_reels	2027-01-02T14:59:39.031Z
+u:16c269a962897250573d7934	matematik_reels
+c:6523ce9e25a66f5d40d2dc54	matematik_reels	2027-01-02T14:59:44.203Z
+u:50cf9341da190f496a6431c2	matematik_reels
+c:f008d74c0f630d5a652447c9	turkce7_yazili	2027-01-02T14:59:55.443Z
+u:13b9f3d401afe4c7cd8a366a	turkce7_yazili
